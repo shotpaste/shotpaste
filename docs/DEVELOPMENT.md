@@ -287,6 +287,8 @@ dotnet --info
 普通组与独立原生内存/数据库组互补，每个测试只运行一次，包含一致性契约测试。
 单独运行 Headless 且不传 `-FullSuite` 时只运行聚焦契约子集。
 每份摘要包含新的运行 ID 和实际执行的筛选条件。
+Windows Release CI 还传入 `-Publish`，启动自包含程序校验构建身份，并核对随包的
+`ScreenRecorderLib.dll` 与 NuGet 实际还原的 x64 DLL 的 SHA-256。
 `Category=NativeDesktop` 测试与捕获、剪贴板、OCR、本地化、录制 E2E 一起在已登录桌面的 Interactive 层执行。
 默认产物路径解析 MSBuild 配置身份，不硬编码 Release 文件名。
 聚焦交互重跑可传 `-Suites Localization` 或套件名称的 PowerShell 数组。

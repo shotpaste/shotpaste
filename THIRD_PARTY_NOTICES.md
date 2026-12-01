@@ -14,6 +14,7 @@
 | NAudio | Windows 录制音频解码与重采样 | MIT | [naudio/NAudio](https://github.com/naudio/NAudio) |
 | System.Security.Cryptography.ProtectedData | Windows 凭据加密 | MIT | [dotnet/runtime](https://github.com/dotnet/runtime) |
 | SQLitePCLRaw | 原生 SQLite 打包 | Apache-2.0 | [ericsink/SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw) |
+| SQLite | Windows 随包的 SQLite 原生数据库引擎 | Public Domain | [SQLite](https://sqlite.org/copyright.html) |
 | SQLite | 数据库引擎 | 公有领域 | [sqlite.org](https://www.sqlite.org/copyright.html) |
 | SkiaSharp | Windows 绘图与图像处理 | MIT | [mono/SkiaSharp](https://github.com/mono/SkiaSharp) |
 | ZXing.Net | Windows 二维码解码 | Apache-2.0 | [micjahn/ZXing.Net](https://github.com/micjahn/ZXing.Net) |

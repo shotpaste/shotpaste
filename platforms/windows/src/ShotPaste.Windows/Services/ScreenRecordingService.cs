@@ -82,15 +82,7 @@ public sealed class ScreenRecordingService : IDisposable
                 OutputFrameSize = new ScreenSize(outputSize.Width, outputSize.Height),
                 Stretch = StretchMode.Fill
             },
-            AudioOptions = new AudioOptions
-            {
-                IsAudioEnabled = settings.RecordSystemAudio || settings.RecordMicrophone,
-                IsOutputDeviceEnabled = settings.RecordSystemAudio,
-                IsInputDeviceEnabled = settings.RecordMicrophone,
-                AudioInputDevice = string.IsNullOrWhiteSpace(settings.RecordingMicrophoneDeviceId) ? null : settings.RecordingMicrophoneDeviceId,
-                InputVolume = (float)Math.Clamp(settings.RecordingMicrophoneVolume, 0d, 1d),
-                OutputVolume = (float)Math.Clamp(settings.RecordingSystemAudioVolume, 0d, 1d)
-            },
+            AudioOptions = CreateAudioOptions(settings),
             VideoEncoderOptions = new VideoEncoderOptions
             {
                 Framerate = Math.Clamp(settings.RecordingFps, 15, 60),
@@ -302,11 +294,34 @@ public sealed class ScreenRecordingService : IDisposable
                 EncoderProfile = GetEncoderProfile(quality)
             };
 
+    internal static AudioOptions CreateAudioOptions(AppSettings settings)
+    {
+        var options = new AudioOptions { IsAudioEnabled = settings.RecordSystemAudio || settings.RecordMicrophone };
+        // An empty endpoint ID follows the Windows default device, including changes during capture.
+        if (settings.RecordSystemAudio)
+        {
+            options.AudioSources.Add(new LoopbackAudioSource(string.Empty)
+            {
+                Volume = (float)Math.Clamp(settings.RecordingSystemAudioVolume, 0d, 1d)
+            });
+        }
+        if (settings.RecordMicrophone)
+        {
+            var deviceId = string.IsNullOrWhiteSpace(settings.RecordingMicrophoneDeviceId)
+                ? string.Empty : settings.RecordingMicrophoneDeviceId;
+            options.AudioSources.Add(new CaptureAudioSource(deviceId)
+            {
+                Volume = (float)Math.Clamp(settings.RecordingMicrophoneVolume, 0d, 1d)
+            });
+        }
+        return options;
+    }
+
     public static IReadOnlyList<RecordingAudioDevice> GetMicrophoneDevices()
     {
         try
         {
-            return Recorder.GetSystemAudioDevices(AudioDeviceSource.InputDevices)
+            return Recorder.GetSystemAudioCaptureDevices()
                 .Where(device => !string.IsNullOrWhiteSpace(device.DeviceName))
                 .Select(device => new RecordingAudioDevice(
                     device.DeviceName,

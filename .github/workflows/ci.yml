@@ -113,7 +113,7 @@ jobs:
 
       - name: Build and test Windows
         shell: pwsh
-        run: ./scripts/build-windows.ps1 -Configuration '${{ matrix.configuration }}'
+        run: ./scripts/build-windows.ps1 -Configuration '${{ matrix.configuration }}' -Publish:('${{ matrix.configuration }}' -eq 'Release')
 
   windows-interactive:
     name: Windows interactive parity at 150% DPI
