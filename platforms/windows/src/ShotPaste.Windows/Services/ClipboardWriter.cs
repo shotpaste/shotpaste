@@ -2,7 +2,6 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Windows.Media.Imaging;
 using SkiaSharp;
-using WpfClipboard = System.Windows.Clipboard;
 using WpfDataObject = System.Windows.DataObject;
 
 namespace ShotPaste.Windows.Services;
@@ -12,13 +11,13 @@ internal static class ClipboardWriter
     internal const long MaximumBitmapPixelCount = 32_000_000;
 
     internal static void SetText(string text) =>
-        WpfClipboard.SetDataObject(CreateTextDataObject(text), copy: true);
+        WritePersistentData(CreateTextDataObject(text));
 
     internal static void SetImage(BitmapSource image)
     {
         var data = CreateMarkedDataObject(AppBuildIdentity.Current);
         data.SetImage(image);
-        WpfClipboard.SetDataObject(data, copy: true);
+        WritePersistentData(data);
     }
 
     internal static async Task SetImageFileAsync(string path)
@@ -33,7 +32,7 @@ internal static class ClipboardWriter
             data.SetFileDropList(paths);
             data.SetData(payload.EncodedFormat, new MemoryStream(payload.EncodedBytes, writable: false));
             if (payload.Bitmap is not null) data.SetImage(payload.Bitmap);
-            WpfClipboard.SetDataObject(data, copy: true);
+            WritePersistentData(data);
         }
 
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -60,7 +59,15 @@ internal static class ClipboardWriter
     {
         var data = CreateMarkedDataObject(AppBuildIdentity.Current);
         data.SetFileDropList(paths);
-        WpfClipboard.SetDataObject(data, copy: true);
+        WritePersistentData(data);
+    }
+
+    private static void WritePersistentData(WpfDataObject data)
+    {
+        // WinForms publishes the original COM data object and immediately flushes
+        // its formats. Remote clipboard listeners can acquire the clipboard during
+        // the delay between those operations in the WPF writer.
+        System.Windows.Forms.Clipboard.SetDataObject(data, copy: true);
     }
 
     internal static WpfDataObject CreateTextDataObject(string text, AppBuildIdentity? identity = null)

@@ -55,8 +55,8 @@ internal static class RecordingSettingsE2E
             SetValue(await WaitForAsync(product.Id, "RecordingClickDuration"), "3000");
             SetValue(await WaitForAsync(product.Id, "RecordingKeystrokeDuration"), "10000");
             Invoke(await WaitForAsync(product.Id, "PreviewRecordingEffects"));
-            await WaitForAsync(product.Id, "MouseClickEffectPreview");
-            await WaitForAsync(product.Id, "KeystrokeEffectPreview");
+            await WaitForAsync(product.Id, "MouseClickEffectPreview", TreeScope.Children);
+            await WaitForAsync(product.Id, "KeystrokeEffectPreview", TreeScope.Children);
             SaveDesktopScreenshot(screenshot);
             SetValue(await WaitForAsync(product.Id, "RecordingClickDuration"), "750");
             SetValue(await WaitForAsync(product.Id, "RecordingKeystrokeDuration"), "850");
@@ -121,20 +121,21 @@ internal static class RecordingSettingsE2E
         pattern.Select();
     }
 
-    private static async Task<AutomationElement> WaitForAsync(int processId, string automationId)
+    private static async Task<AutomationElement> WaitForAsync(
+        int processId, string automationId, TreeScope scope = TreeScope.Descendants)
     {
         AutomationElement? result = null;
-        await WaitUntilAsync(() => (result = Find(processId, automationId)) is not null,
+        await WaitUntilAsync(() => (result = Find(processId, automationId, scope)) is not null,
             $"Automation element {automationId} did not appear.");
         return result!;
     }
 
-    private static AutomationElement? Find(int processId, string automationId)
+    private static AutomationElement? Find(int processId, string automationId, TreeScope scope = TreeScope.Descendants)
     {
         var condition = new AndCondition(
             new PropertyCondition(AutomationElement.ProcessIdProperty, processId),
             new PropertyCondition(AutomationElement.AutomationIdProperty, automationId));
-        return AutomationElement.RootElement.FindFirst(TreeScope.Descendants, condition);
+        return AutomationElement.RootElement.FindFirst(scope, condition);
     }
 
     private static async Task WaitUntilAsync(Func<bool> predicate, string failure)
