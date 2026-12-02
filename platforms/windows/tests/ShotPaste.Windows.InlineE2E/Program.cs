@@ -1047,7 +1047,7 @@ internal static class Program
 
     private static string ExerciseQuickAccessDrag(int processId, string root, string captureDirectory)
     {
-        var quick = WaitForAutomationId(processId, "QuickAccessWindow");
+        var quick = WaitForQuickAccessWindow(processId);
         var quickBounds = quick.Current.BoundingRectangle;
         Native.SetCursorPos(
             (int)Math.Round(quickBounds.Left + quickBounds.Width / 2),

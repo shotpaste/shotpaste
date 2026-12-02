@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows.Automation;
 using System.Windows.Media.Imaging;
 using ShotPaste.Windows.Models;
+using ShotPaste.Windows.TestSupport;
 using ShotPaste.Windows.Services;
 using Microsoft.Data.Sqlite;
 using Windows.Media.Editing;
@@ -323,7 +324,7 @@ internal static class Program
         var database = Path.Combine(dataRoot, "history.sqlite3");
         WriteSettings(Path.Combine(dataRoot, "settings.json"), dataRoot, clipboardHistoryEnabled: true);
         var fixtures = await CreateClipboardFixturesAsync(Path.Combine(outputRoot, "clipboard-fixtures"));
-        var originalClipboard = CaptureClipboardBackup();
+        var originalClipboard = RunSta(ClipboardBackup.Capture);
 
         try
         {
@@ -423,11 +424,7 @@ internal static class Program
         }
         finally
         {
-            RetryClipboard(() =>
-            {
-                if (!originalClipboard.HadData) Forms.Clipboard.Clear();
-                else Forms.Clipboard.SetDataObject(originalClipboard.Data, true);
-            });
+            RetryClipboard(originalClipboard.Restore);
         }
     }
 
@@ -596,70 +593,6 @@ internal static class Program
         data.SetData("CanIncludeInClipboardHistory", false, BitConverter.GetBytes(1u));
         Forms.Clipboard.SetDataObject(data, true);
     });
-
-    private static ClipboardBackup CaptureClipboardBackup() => RunSta(() =>
-    {
-        var source = Forms.Clipboard.GetDataObject();
-        var backup = new Forms.DataObject();
-        if (source is null) return new ClipboardBackup(backup, false);
-        var formats = source.GetFormats(autoConvert: false);
-        var copied = 0;
-        foreach (var format in formats)
-        {
-            try
-            {
-                var value = CloneClipboardValue(source.GetData(format, autoConvert: false));
-                if (value is null) continue;
-                backup.SetData(format, autoConvert: false, value);
-                copied++;
-            }
-            catch (Exception exception) when (exception is ExternalException or IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                // Continue materializing the remaining formats. We refuse to
-                // overwrite the clipboard below if none can be made durable.
-            }
-        }
-        if (formats.Length > 0 && copied == 0)
-            throw new InvalidOperationException("The current clipboard uses formats that cannot be backed up safely for history E2E.");
-        return new ClipboardBackup(backup, copied > 0);
-    });
-
-    private static object? CloneClipboardValue(object? value)
-    {
-        return value switch
-        {
-            null => null,
-            byte[] bytes => bytes.ToArray(),
-            string text => text,
-            string[] values => values.ToArray(),
-            System.Collections.Specialized.StringCollection values => CloneStringCollection(values),
-            Drawing.Image image => new Drawing.Bitmap(image),
-            MemoryStream stream => new MemoryStream(stream.ToArray(), writable: false),
-            Stream stream => CloneStream(stream),
-            ICloneable cloneable => cloneable.Clone(),
-            int or uint or long or ulong or short or ushort or byte or sbyte or bool or float or double or decimal or DateTime => value,
-            _ => null
-        };
-    }
-
-    private static System.Collections.Specialized.StringCollection CloneStringCollection(
-        System.Collections.Specialized.StringCollection source)
-    {
-        var clone = new System.Collections.Specialized.StringCollection();
-        clone.AddRange(source.Cast<string>().ToArray());
-        return clone;
-    }
-
-    private static MemoryStream CloneStream(Stream source)
-    {
-        var originalPosition = source.CanSeek ? source.Position : 0;
-        if (source.CanSeek) source.Position = 0;
-        var clone = new MemoryStream();
-        source.CopyTo(clone);
-        clone.Position = 0;
-        if (source.CanSeek) source.Position = originalPosition;
-        return clone;
-    }
 
     private static void RetryClipboard(Action action)
     {
@@ -1323,7 +1256,6 @@ internal static class Program
         internal IReadOnlyList<string> AllPaths => [Png, Gif, Video, BrokenVideo, Text];
     }
 
-    private sealed record ClipboardBackup(Forms.DataObject Data, bool HadData);
 
     private sealed record HistoryDbRow(
         int Kind,

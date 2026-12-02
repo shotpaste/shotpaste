@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ShotPaste.Windows.Services;
+using ShotPaste.Windows.TestSupport;
 using ShotPaste.Windows.Views;
 using Windows.Media.Ocr;
 using ZXing;
@@ -153,7 +154,7 @@ internal static class Program
     {
         var copy = VisualDescendants<WpfButton>(window)
             .Single(button => AutomationProperties.GetAutomationId(button) == "OcrResultCopy");
-        var previous = RetryClipboard(System.Windows.Clipboard.GetDataObject);
+        var previous = RetryClipboard(ClipboardBackup.Capture);
         try
         {
             copy.RaiseEvent(new RoutedEventArgs(WpfButton.ClickEvent));
@@ -161,10 +162,7 @@ internal static class Program
         }
         finally
         {
-            if (previous is null)
-                RetryClipboard(System.Windows.Clipboard.Clear);
-            else
-                RetryClipboard(() => System.Windows.Forms.Clipboard.SetDataObject(previous, true));
+            RetryClipboard(previous.Restore);
         }
     }
 
