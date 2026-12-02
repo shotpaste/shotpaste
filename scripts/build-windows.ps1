@@ -62,5 +62,13 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Publish) {
     dotnet publish $project -c $Configuration -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=true
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Test-ShotPasteBuildIdentity -Executable (Join-Path $targetDirectory "publish\$assemblyName.exe")
+    $publishDirectory = Join-Path $targetDirectory "publish"
+    Test-ShotPasteBuildIdentity -Executable (Join-Path $publishDirectory "$assemblyName.exe")
+    $recorderPackage = Get-ShotPasteBuildProperty -Name "PkgScreenRecorderLib"
+    $packageDll = Join-Path $recorderPackage "build\x64\ScreenRecorderLib.dll"
+    $publishedDll = Join-Path $publishDirectory "ScreenRecorderLib.dll"
+    if ((Get-FileHash -LiteralPath $publishedDll).Hash -ne (Get-FileHash -LiteralPath $packageDll).Hash) {
+        throw "Published ScreenRecorderLib.dll differs from the restored x64 package."
+    }
+    Write-Host "Verified published ScreenRecorderLib.dll against the restored x64 package."
 }

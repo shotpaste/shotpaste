@@ -23,7 +23,7 @@ public sealed record RecordingFormatDecision(
 /// <summary>
 /// Queries the Media Foundation codec inventory exposed by Windows and turns
 /// cross-platform format preferences into a recording plan that this Windows
-/// build can actually produce. ScreenRecorderLib 6.6 writes ISO MP4 only.
+/// build can actually produce. The recording pipeline writes ISO MP4.
 /// </summary>
 public static class RecordingFormatCapabilityService
 {

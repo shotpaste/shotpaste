@@ -487,11 +487,11 @@ internal static class RecordingLifecycleE2E
 
     private static AutomationElement? FindByAutomationId(int processId, string id)
     {
-        var condition = new AndCondition(
-            new PropertyCondition(AutomationElement.ProcessIdProperty, processId),
-            new PropertyCondition(AutomationElement.AutomationIdProperty, id));
-        var matches = AutomationElement.RootElement.FindAll(TreeScope.Descendants, condition)
+        var process = new PropertyCondition(AutomationElement.ProcessIdProperty, processId);
+        var automationId = new PropertyCondition(AutomationElement.AutomationIdProperty, id);
+        var matches = AutomationElement.RootElement.FindAll(TreeScope.Children, process)
             .Cast<AutomationElement>()
+            .SelectMany(window => window.FindAll(TreeScope.Subtree, automationId).Cast<AutomationElement>())
             .ToArray();
         return matches.FirstOrDefault(element => !element.Current.IsOffscreen) ?? matches.FirstOrDefault();
     }

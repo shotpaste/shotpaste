@@ -4,11 +4,13 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ShotPaste.Windows.Services;
+using ShotPaste.Windows.TestSupport;
 using ShotPaste.Windows.Views;
 using Windows.Media.Ocr;
 using ZXing;
@@ -59,12 +61,14 @@ internal static class Program
                 result.Text.IndexOf(RightPayload, StringComparison.Ordinal))
                 throw new InvalidOperationException("Merged OCR/QR text did not preserve left-to-right QR order.");
 
-            var copiedText = VerifyClipboardRoundTrip(result.Text);
             var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             LoadProductResources(app);
             var window = new OcrResultWindow(result);
             window.Show();
             window.Dispatcher.Invoke(window.UpdateLayout, DispatcherPriority.ContextIdle);
+            var clipboardRoundTrip = CopyResultText(window) == result.Text;
+            if (!clipboardRoundTrip)
+                throw new InvalidOperationException("The OCR result window did not copy the recognized text.");
             var linkButtons = VisualDescendants<WpfButton>(window)
                 .Where(button => button.Tag is string)
                 .Select(button => (string)button.Tag)
@@ -105,7 +109,7 @@ internal static class Program
                 result.Text,
                 result.QrPayloads,
                 result.Links,
-                ClipboardRoundTrip = copiedText == result.Text,
+                ClipboardRoundTrip = clipboardRoundTrip,
                 ResultWindowLinkOrder = linkButtons,
                 BlankResultIsEmpty = string.IsNullOrWhiteSpace(blankResult.Text)
             }, new JsonSerializerOptions { WriteIndented = true }));
@@ -146,29 +150,20 @@ internal static class Program
         return bitmap;
     }
 
-    private static string VerifyClipboardRoundTrip(string text)
+    private static string CopyResultText(OcrResultWindow window)
     {
-        var previous = TryGetClipboardData();
+        var copy = VisualDescendants<WpfButton>(window)
+            .Single(button => AutomationProperties.GetAutomationId(button) == "OcrResultCopy");
+        var previous = RetryClipboard(ClipboardBackup.Capture);
         try
         {
-            var data = new System.Windows.DataObject();
-            data.SetText(text);
-            data.SetData("ExcludeClipboardContentFromMonitorProcessing", new byte[] { 1 });
-            RetryClipboard(() => System.Windows.Clipboard.SetDataObject(data, true));
+            copy.RaiseEvent(new RoutedEventArgs(WpfButton.ClickEvent));
             return RetryClipboard(System.Windows.Clipboard.GetText);
         }
         finally
         {
-            if (previous is not null)
-                try { RetryClipboard(() => System.Windows.Clipboard.SetDataObject(previous, true)); }
-                catch (ExternalException) { }
+            RetryClipboard(previous.Restore);
         }
-    }
-
-    private static System.Windows.IDataObject? TryGetClipboardData()
-    {
-        try { return RetryClipboard(System.Windows.Clipboard.GetDataObject); }
-        catch (ExternalException) { return null; }
     }
 
     private static void RetryClipboard(Action action)
