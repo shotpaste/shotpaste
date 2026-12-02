@@ -931,9 +931,25 @@ internal static class Program
         return new PinVerification(widthAt50, widthAt150, imageHitTest, lockHitTest, screenshot);
     }
 
+    private static AutomationElement WaitForQuickAccessWindow(int processId)
+    {
+        var condition = new AndCondition(
+            new PropertyCondition(AutomationElement.ProcessIdProperty, processId),
+            new PropertyCondition(AutomationElement.AutomationIdProperty, "QuickAccessWindow"));
+        AutomationElement? card = null;
+        // The countdown starts when the top-level card opens. Searching every other
+        // application's descendants can consume most of it before we move the pointer.
+        WaitUntil(() =>
+        {
+            card = AutomationElement.RootElement.FindFirst(TreeScope.Children, condition);
+            return card is not null && !card.Current.IsOffscreen && card.Current.BoundingRectangle.Width > 0;
+        }, "Quick Access window did not appear.");
+        return card!;
+    }
+
     private static AutomationElement HoverQuickAccessAction(int processId, string actionId)
     {
-        var card = WaitForAutomationId(processId, "QuickAccessWindow");
+        var card = WaitForQuickAccessWindow(processId);
         var bounds = card.Current.BoundingRectangle;
         Native.SetThreadDpiAwarenessContext(new IntPtr(-4));
         Native.SetCursorPos((int)Math.Round(bounds.Left + bounds.Width / 2),
@@ -958,7 +974,8 @@ internal static class Program
 
     private static QuickVerification ExerciseQuickAccess(int processId, string root)
     {
-        var quick = WaitForAutomationId(processId, "QuickAccessWindow");
+        var quick = WaitForQuickAccessWindow(processId);
+        var handle = new IntPtr(quick.Current.NativeWindowHandle);
         // Pause immediately: UIA enumeration and screenshot encoding can outlast
         // a short countdown on a fresh Windows desktop.
         var bounds = quick.Current.BoundingRectangle;
@@ -970,7 +987,7 @@ internal static class Program
         var previewScreenshot = Path.Combine(root, "quick-access-thumbnail.png");
         SaveDesktopScreenshot(previewScreenshot);
         Thread.Sleep(6500);
-        if (FindVisibleByAutomationId(processId, "QuickAccessWindow") is null)
+        if (!Native.IsWindowVisible(handle))
             throw new InvalidOperationException("Hover did not pause the Quick Access countdown.");
 
         var copy = HoverQuickAccessAction(processId, "QuickAccessCopy").Current.BoundingRectangle;
@@ -989,11 +1006,11 @@ internal static class Program
         Thread.Sleep(2000);
         Native.SetCursorPos(center.X, center.Y);
         Thread.Sleep(500);
-        if (FindVisibleByAutomationId(processId, "QuickAccessWindow") is null)
+        if (!Native.IsWindowVisible(handle))
             throw new InvalidOperationException("Quick Access expired before its remaining countdown was consumed.");
         Native.SetCursorPos(screen.Left + 12, screen.Top + 12);
         var stopwatch = Stopwatch.StartNew();
-        WaitUntil(() => FindVisibleByAutomationId(processId, "QuickAccessWindow") is null,
+        WaitUntil(() => !Native.IsWindowVisible(handle),
             "Quick Access did not resume its countdown after hover ended.");
         if (stopwatch.Elapsed < TimeSpan.FromSeconds(0.1) || stopwatch.Elapsed > TimeSpan.FromSeconds(4.6))
             throw new InvalidOperationException($"Quick Access resumed with the wrong remaining time: {stopwatch.Elapsed.TotalSeconds:0.00}s.");
@@ -1002,7 +1019,7 @@ internal static class Program
 
     private static string ExerciseQuickAccessDelete(int processId, string root, string captureDirectory)
     {
-        var quick = WaitForAutomationId(processId, "QuickAccessWindow");
+        var quick = WaitForQuickAccessWindow(processId);
         var bounds = quick.Current.BoundingRectangle;
         Native.SetCursorPos((int)Math.Round(bounds.Left + bounds.Width / 2), (int)Math.Round(bounds.Top + bounds.Height / 2));
         Thread.Sleep(350);
@@ -1030,7 +1047,7 @@ internal static class Program
 
     private static string ExerciseQuickAccessDrag(int processId, string root, string captureDirectory)
     {
-        var quick = WaitForAutomationId(processId, "QuickAccessWindow");
+        var quick = WaitForQuickAccessWindow(processId);
         var quickBounds = quick.Current.BoundingRectangle;
         Native.SetCursorPos(
             (int)Math.Round(quickBounds.Left + quickBounds.Width / 2),
@@ -1478,6 +1495,10 @@ internal static class Program
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool SetCursorPos(int x, int y);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsWindowVisible(IntPtr handle);
 
         [DllImport("user32.dll")]
         internal static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extraInfo);

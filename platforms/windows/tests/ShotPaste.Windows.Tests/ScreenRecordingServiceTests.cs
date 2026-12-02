@@ -1,3 +1,4 @@
+using ScreenRecorderLib;
 using ShotPaste.Windows.Models;
 using ShotPaste.Windows.Services;
 
@@ -5,6 +6,60 @@ namespace ShotPaste.Windows.Tests;
 
 public sealed class ScreenRecordingServiceTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void CreateAudioOptions_RecordsOnlyEnabledEndpoints(bool systemAudio, bool microphone)
+    {
+        var options = ScreenRecordingService.CreateAudioOptions(new AppSettings
+        {
+            RecordSystemAudio = systemAudio,
+            RecordMicrophone = microphone,
+            RecordingMicrophoneDeviceId = "selected-microphone",
+            RecordingMicrophoneVolume = 0.25,
+            RecordingSystemAudioVolume = 0.75
+        });
+
+        Assert.Equal(systemAudio || microphone, options.IsAudioEnabled);
+        var outputs = options.AudioSources.OfType<LoopbackAudioSource>();
+        if (systemAudio)
+        {
+            var output = Assert.Single(outputs);
+            Assert.Equal(string.Empty, output.DeviceName);
+            Assert.Equal(0.75f, output.Volume);
+        }
+        else Assert.Empty(outputs);
+
+        var inputs = options.AudioSources.OfType<CaptureAudioSource>();
+        if (microphone)
+        {
+            var input = Assert.Single(inputs);
+            Assert.Equal("selected-microphone", input.DeviceName);
+            Assert.Equal(0.25f, input.Volume);
+        }
+        else Assert.Empty(inputs);
+    }
+
+    [Fact]
+    public void CreateAudioOptions_UsesDefaultMicrophoneAndClampsSavedVolumes()
+    {
+        var options = ScreenRecordingService.CreateAudioOptions(new AppSettings
+        {
+            RecordSystemAudio = true,
+            RecordMicrophone = true,
+            RecordingMicrophoneDeviceId = " ",
+            RecordingMicrophoneVolume = 1.5,
+            RecordingSystemAudioVolume = -0.5
+        });
+
+        var input = Assert.Single(options.AudioSources.OfType<CaptureAudioSource>());
+        Assert.Equal(string.Empty, input.DeviceName);
+        Assert.Equal(1f, input.Volume);
+        Assert.Equal(0f, Assert.Single(options.AudioSources.OfType<LoopbackAudioSource>()).Volume);
+    }
+
     [Theory]
     [InlineData(RecordingQuality.High, 12_441_600)]
     [InlineData(RecordingQuality.Medium, 8_087_040)]

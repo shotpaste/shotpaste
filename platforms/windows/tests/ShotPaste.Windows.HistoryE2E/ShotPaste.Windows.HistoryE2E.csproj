@@ -11,6 +11,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\ClipboardBackup.cs" Link="ClipboardBackup.cs" />
     <ProjectReference Include="..\..\src\ShotPaste.Windows\ShotPaste.Windows.csproj" />
   </ItemGroup>
 </Project>
