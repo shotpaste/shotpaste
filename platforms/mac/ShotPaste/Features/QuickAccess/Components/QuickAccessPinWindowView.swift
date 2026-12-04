@@ -54,15 +54,26 @@ struct QuickAccessPinWindowView: View {
   }
 
   private var chromeLayer: some View {
-    ZStack {
+    let showsUnlockedChrome = !state.isLocked && (state.isMouseInside || isZoomPickerPresented || isDragActive)
+    let lockButtonOpacity: Double = if state.isLocked {
+      state.isMouseInside ? 1 : 0.42
+    } else {
+      showsUnlockedChrome ? 1 : 0
+    }
+
+    return ZStack {
       unlockedControls
-        .opacity(state.isLocked ? 0 : 1)
+        .opacity(showsUnlockedChrome ? 1 : 0)
         .allowsHitTesting(!state.isLocked)
 
       lockButton
+        .opacity(lockButtonOpacity)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .padding(controlInset)
     }
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: showsUnlockedChrome)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: state.isLocked)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: state.isMouseInside)
   }
 
   private var unlockedControls: some View {
@@ -84,7 +95,8 @@ struct QuickAccessPinWindowView: View {
   private var lockButton: some View {
     chromeButton(
       systemName: state.isLocked ? "lock.fill" : "lock.open",
-      help: state.isLocked ? L10n.QuickAccess.unlockPinnedWindow : L10n.QuickAccess.lockPinnedWindow
+      help: state.isLocked ? L10n.QuickAccess.unlockPinnedWindow : L10n.QuickAccess.lockPinnedWindow,
+      isActive: state.isLocked
     ) {
       state.isLocked.toggle()
       onLockChanged()
@@ -95,31 +107,41 @@ struct QuickAccessPinWindowView: View {
     Button {
       isZoomPickerPresented.toggle()
     } label: {
-      Text("\(state.zoomPercent)%")
-        .font(.system(size: 12, weight: .semibold))
-        .monospacedDigit()
-        .foregroundStyle(ShotPastePalette.text)
-        .padding(.horizontal, 10)
-        .frame(height: 28)
-        .background(
-          Capsule(style: .continuous)
-            .fill(isZoomHovering || isZoomPickerPresented ? ShotPastePalette.hover : ShotPastePalette.chrome)
-        )
-        .overlay(
-          Capsule(style: .continuous)
-            .strokeBorder(ShotPastePalette.border, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
+      HStack(spacing: 4) {
+        Text("\(state.zoomPercent)%")
+          .font(ShotPasteTypography.monoSmall)
+          .monospacedDigit()
+        Image(systemName: "chevron.down")
+          .font(.system(size: 8.5, weight: .bold))
+          .foregroundStyle(ShotPastePalette.secondaryText)
+      }
+      .foregroundStyle(ShotPastePalette.text)
+      .padding(.horizontal, 10)
+      .frame(height: 28)
+      .background(
+        Capsule(style: .continuous)
+          .fill(isZoomHovering || isZoomPickerPresented ? ShotPastePalette.hover : ShotPastePalette.chrome)
+      )
+      .overlay(
+        Capsule(style: .continuous)
+          .strokeBorder(
+            isZoomPickerPresented ? ShotPastePalette.accent : ShotPastePalette.border,
+            lineWidth: 1
+          )
+      )
+      .shotPasteFloatingShadow(radius: 6, y: 2)
     }
     .buttonStyle(.plain)
     .fixedSize(horizontal: true, vertical: false)
     .onHover { isZoomHovering = $0 }
     .popover(isPresented: $isZoomPickerPresented, arrowEdge: .top) {
       zoomPicker
+        .preferredColorScheme(themeManager.systemAppearance)
     }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isZoomHovering)
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isZoomPickerPresented)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isZoomHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isZoomPickerPresented)
     .help(L10n.QuickAccess.zoomPinnedWindow)
+    .accessibilityLabel(L10n.QuickAccess.zoomPinnedWindow)
   }
 
   private var zoomPicker: some View {
@@ -134,10 +156,8 @@ struct QuickAccessPinWindowView: View {
         }
       }
 
-      Rectangle()
-        .fill(ShotPastePalette.border)
-        .frame(height: 1)
-        .padding(.vertical, 3)
+      Divider()
+        .padding(.vertical, 2)
 
       PinWindowZoomOptionButton(
         title: L10n.QuickAccess.fitPinnedWindow,
@@ -150,16 +170,6 @@ struct QuickAccessPinWindowView: View {
     }
     .padding(PinWindowZoomPickerMetrics.contentInset)
     .frame(width: PinWindowZoomPickerMetrics.width)
-    .background(
-      RoundedRectangle(cornerRadius: PinWindowZoomPickerMetrics.containerCornerRadius, style: .continuous)
-        .fill(ShotPastePalette.chrome)
-    )
-    .overlay(
-      RoundedRectangle(cornerRadius: PinWindowZoomPickerMetrics.containerCornerRadius, style: .continuous)
-        .strokeBorder(ShotPastePalette.border, lineWidth: 1)
-    )
-    .clipShape(RoundedRectangle(cornerRadius: PinWindowZoomPickerMetrics.containerCornerRadius, style: .continuous))
-    .shadow(color: Color.black.opacity(0.18), radius: 14, x: 0, y: 8)
   }
 
   private var dragHandle: some View {
@@ -175,7 +185,7 @@ struct QuickAccessPinWindowView: View {
         dragGrip
 
         Image(systemName: "doc.fill")
-          .font(.system(size: 15, weight: .semibold))
+          .font(.system(size: 14, weight: .semibold))
           .frame(width: 14)
 
         dragGrip
@@ -185,43 +195,39 @@ struct QuickAccessPinWindowView: View {
     )
     .background(dragHandleFill(isActive: isDragHovering || isDragActive))
     .overlay(dragHandleStroke(isActive: isDragHovering || isDragActive))
-    .scaleEffect(isDragHovering || isDragActive ? 1.015 : 1)
-    .shadow(color: Color.black.opacity(isDragHovering || isDragActive ? 0.18 : 0.12), radius: 7, x: 0, y: 2)
+    .scaleEffect(isDragHovering || isDragActive ? 1.02 : 1)
+    .shotPasteFloatingShadow(radius: isDragHovering || isDragActive ? 8 : 5, y: 2)
     .onHover { isDragHovering = $0 }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isDragHovering)
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isDragActive)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isDragHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isDragActive)
     .help(L10n.AnnotateUI.dragToAppHelp)
+    .accessibilityLabel(L10n.AnnotateUI.dragToAppHelp)
   }
 
   private var dragGrip: some View {
-    VStack(spacing: 3) {
+    VStack(spacing: 2.5) {
       ForEach(0 ..< 3, id: \.self) { _ in
-        Capsule(style: .continuous)
-          .fill(ShotPastePalette.secondaryText)
-          .frame(width: 7, height: 1.3)
+        HStack(spacing: 2.5) {
+          Circle().frame(width: 2, height: 2)
+          Circle().frame(width: 2, height: 2)
+        }
       }
     }
-    .frame(width: 10)
+    .foregroundStyle(ShotPastePalette.secondaryText)
   }
 
-  private func chromeButton(systemName: String, help: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: systemName)
-        .font(.system(size: 12, weight: .bold))
-        .foregroundStyle(ShotPastePalette.text)
-        .frame(width: 28, height: 28)
-        .background(
-          Circle()
-            .fill(ShotPastePalette.chrome)
-        )
-        .overlay(
-          Circle()
-            .stroke(ShotPastePalette.border, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.12), radius: 6, x: 0, y: 2)
-    }
-    .buttonStyle(.plain)
-    .help(help)
+  private func chromeButton(
+    systemName: String,
+    help: String,
+    isActive: Bool = false,
+    action: @escaping () -> Void
+  ) -> some View {
+    PinChromeCircleButton(
+      systemName: systemName,
+      help: help,
+      isActive: isActive,
+      action: action
+    )
   }
 
   private var dragForegroundColor: Color {
@@ -235,7 +241,71 @@ struct QuickAccessPinWindowView: View {
 
   private func dragHandleStroke(isActive: Bool) -> some View {
     RoundedRectangle(cornerRadius: dragHandleCornerRadius, style: .continuous)
-      .strokeBorder(ShotPastePalette.border, lineWidth: 1)
+      .strokeBorder(isActive ? ShotPastePalette.accent.opacity(0.6) : ShotPastePalette.border, lineWidth: 1)
+  }
+}
+
+private struct PinChromeCircleButton: View {
+  let systemName: String
+  let help: String
+  var isActive: Bool = false
+  let action: () -> Void
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var isHovering = false
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: systemName)
+        .font(.system(size: 11.5, weight: .bold))
+    }
+    .buttonStyle(
+      PinChromeCircleButtonStyle(
+        isHovering: isHovering,
+        isActive: isActive,
+        reduceMotion: reduceMotion
+      )
+    )
+    .onHover { isHovering = $0 }
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .help(help)
+    .accessibilityLabel(help)
+    .accessibilityAddTraits(isActive ? .isSelected : [])
+  }
+}
+
+private struct PinChromeCircleButtonStyle: ButtonStyle {
+  let isHovering: Bool
+  let isActive: Bool
+  let reduceMotion: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(isActive ? .white : ShotPastePalette.text)
+      .frame(width: 28, height: 28)
+      .background(
+        Circle()
+          .fill(backgroundColor(isPressed: configuration.isPressed))
+      )
+      .overlay(
+        Circle()
+          .strokeBorder(
+            isActive ? Color.white.opacity(0.22) : ShotPastePalette.border,
+            lineWidth: 1
+          )
+      )
+      .shotPasteFloatingShadow(radius: 6, y: 2)
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1.0)
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: configuration.isPressed)
+  }
+
+  private func backgroundColor(isPressed: Bool) -> Color {
+    if isActive {
+      if isPressed { return ShotPastePalette.actionPressed }
+      return isHovering ? ShotPastePalette.actionHover : ShotPastePalette.action
+    }
+    if isPressed { return ShotPastePalette.pressed }
+    return isHovering ? ShotPastePalette.hover : ShotPastePalette.chrome
   }
 }
 

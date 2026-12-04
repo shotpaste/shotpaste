@@ -111,23 +111,29 @@ struct CaptureSettingsView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HStack {
-        Spacer()
+      VStack(spacing: 0) {
+        HStack {
+          Spacer()
 
-        Picker("", selection: $selectedPane) {
-          ForEach(CaptureSettingsPane.allCases) { pane in
-            Text(pane.title).tag(pane)
+          Picker("", selection: $selectedPane) {
+            ForEach(CaptureSettingsPane.allCases) { pane in
+              Text(pane.title).tag(pane)
+            }
           }
-        }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .frame(maxWidth: 560)
+          .labelsHidden()
+          .pickerStyle(.segmented)
+          .frame(maxWidth: 460)
 
-        Spacer()
+          Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(ShotPastePalette.chrome.opacity(0.55))
+
+        Rectangle()
+          .fill(ShotPastePalette.divider)
+          .frame(height: 1)
       }
-      .padding(.horizontal, 20)
-      .padding(.top, 16)
-      .padding(.bottom, 8)
 
       Form {
         if selectedPane == .screenshot {
@@ -246,31 +252,13 @@ struct CaptureSettingsView: View {
             }
 
             if screenshotFormat == ImageFormatOption.webp.rawValue {
-              HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                  .foregroundColor(.orange)
-                  .font(.system(size: 12))
-                  .padding(.top, 1)
-                Text(L10n.PreferencesCapture.webpWarning)
-                  .font(.system(size: 11))
-                  .foregroundColor(.orange)
-                  .fixedSize(horizontal: false, vertical: true)
-              }
-              .padding(.vertical, 4)
+              ShotPasteCalloutBanner(tone: .warning, message: L10n.PreferencesCapture.webpWarning)
+                .padding(.vertical, 4)
             }
 
             if screenshotFormat == ImageFormatOption.jpeg.rawValue {
-              HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "info.circle.fill")
-                  .foregroundColor(.blue)
-                  .font(.system(size: 12))
-                  .padding(.top, 1)
-                Text(L10n.PreferencesCapture.jpegCutoutNote)
-                  .font(.system(size: 11))
-                  .foregroundColor(.secondary)
-                  .fixedSize(horizontal: false, vertical: true)
-              }
-              .padding(.vertical, 4)
+              ShotPasteCalloutBanner(tone: .info, message: L10n.PreferencesCapture.jpegCutoutNote)
+                .padding(.vertical, 4)
             }
           }
         }
@@ -286,17 +274,8 @@ struct CaptureSettingsView: View {
                 .labelsHidden()
             }
 
-            HStack(alignment: .top, spacing: 6) {
-              Image(systemName: "info.circle.fill")
-                .foregroundColor(.blue)
-                .font(.system(size: 12))
-                .padding(.top, 1)
-              Text(L10n.PreferencesCapture.scrollingCaptureInfo)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 4)
+            ShotPasteCalloutBanner(tone: .info, message: L10n.PreferencesCapture.scrollingCaptureInfo)
+              .padding(.vertical, 4)
           }
         }
 
@@ -371,34 +350,30 @@ struct CaptureSettingsView: View {
                 .frame(width: 260)
             }
 
-            HStack(alignment: .top, spacing: 6) {
-              Image(systemName: "info.circle")
-                .foregroundColor(.secondary)
-                .font(.system(size: 12))
-                .padding(.top, 1)
-              Text(L10n.PreferencesCapture.availableTokens)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 2)
+            ShotPasteCalloutBanner(tone: .info, message: L10n.PreferencesCapture.availableTokens)
+              .padding(.vertical, 2)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
               Text(L10n.PreferencesCapture.screenshotPreview(screenshotFilenamePreview))
               Text(L10n.PreferencesCapture.recordingPreview(recordingFilenamePreview))
             }
-            .font(.system(size: 11))
-            .foregroundColor(.secondary)
-            .padding(.top, 2)
+            .font(ShotPasteTypography.monoSmall)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+              ShotPastePalette.surfaceSubtle,
+              in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+            )
 
             HStack {
               Spacer()
               Button(L10n.PreferencesCapture.resetNamingDefaults) {
                 resetOutputNamingDefaults()
               }
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-              .buttonStyle(.plain)
+              .buttonStyle(.bordered)
+              .controlSize(.small)
             }
           }
         }
@@ -625,11 +600,11 @@ struct CaptureSettingsView: View {
               Button(L10n.Common.resetToDefault) {
                 resetMouseHighlightDefaults()
               }
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-              .buttonStyle(.plain)
+              .buttonStyle(.bordered)
+              .controlSize(.small)
             }
           }
+          .opacity(recordingHighlightClicks ? 1 : 0.56)
         }
 
         if selectedPane == .recording {
@@ -639,8 +614,14 @@ struct CaptureSettingsView: View {
               title: L10n.PreferencesCapture.fontSizeTitle,
               description: L10n.PreferencesCapture.fontSizeDescription(Int(keystrokeFontSize))
             ) {
-              Slider(value: $keystrokeFontSize.stepped(by: 1, in: 12 ... 32), in: 12 ... 32)
-                .frame(width: 140)
+              HStack(spacing: 8) {
+                Slider(value: $keystrokeFontSize.stepped(by: 1, in: 12 ... 32), in: 12 ... 32)
+                  .frame(width: 132)
+                Text("\(Int(keystrokeFontSize))pt")
+                  .font(ShotPasteTypography.monoSmall)
+                  .foregroundStyle(ShotPastePalette.secondaryText)
+                  .frame(width: 36, alignment: .trailing)
+              }
             }
 
             SettingRow(
@@ -665,8 +646,14 @@ struct CaptureSettingsView: View {
                 String(format: "%.2g", keystrokeDisplayDuration)
               )
             ) {
-              Slider(value: $keystrokeDisplayDuration.stepped(by: 0.25, in: 0.25 ... 10.0), in: 0.25 ... 10.0)
-                .frame(width: 140)
+              HStack(spacing: 8) {
+                Slider(value: $keystrokeDisplayDuration.stepped(by: 0.25, in: 0.25 ... 10.0), in: 0.25 ... 10.0)
+                  .frame(width: 132)
+                Text(String(format: "%.2gs", keystrokeDisplayDuration))
+                  .font(ShotPasteTypography.monoSmall)
+                  .foregroundStyle(ShotPastePalette.secondaryText)
+                  .frame(width: 36, alignment: .trailing)
+              }
             }
 
             SettingRow(
@@ -689,11 +676,11 @@ struct CaptureSettingsView: View {
               Button(L10n.Common.resetToDefault) {
                 resetKeystrokeDefaults()
               }
-              .font(.system(size: 11))
-              .foregroundColor(.secondary)
-              .buttonStyle(.plain)
+              .buttonStyle(.bordered)
+              .controlSize(.small)
             }
           }
+          .opacity(recordingShowKeystrokes ? 1 : 0.56)
         }
 
         if selectedPane == .recording {
@@ -713,8 +700,14 @@ struct CaptureSettingsView: View {
                 title: L10n.PreferencesCapture.systemAudioVolumeTitle,
                 description: L10n.PreferencesCapture.systemAudioVolumeDescription
               ) {
-                Slider(value: $recordingSystemAudioVolume, in: 0 ... 1)
-                  .frame(width: 150)
+                HStack(spacing: 8) {
+                  Slider(value: $recordingSystemAudioVolume, in: 0 ... 1)
+                    .frame(width: 132)
+                  Text("\(Int((recordingSystemAudioVolume * 100).rounded()))%")
+                    .font(ShotPasteTypography.monoSmall)
+                    .foregroundStyle(ShotPastePalette.secondaryText)
+                    .frame(width: 38, alignment: .trailing)
+                }
               }
             }
 
@@ -742,8 +735,14 @@ struct CaptureSettingsView: View {
                 title: L10n.PreferencesCapture.microphoneVolumeTitle,
                 description: L10n.PreferencesCapture.microphoneVolumeDescription
               ) {
-                Slider(value: $recordingMicrophoneVolume, in: 0 ... 1)
-                  .frame(width: 150)
+                HStack(spacing: 8) {
+                  Slider(value: $recordingMicrophoneVolume, in: 0 ... 1)
+                    .frame(width: 132)
+                  Text("\(Int((recordingMicrophoneVolume * 100).rounded()))%")
+                    .font(ShotPasteTypography.monoSmall)
+                    .foregroundStyle(ShotPastePalette.secondaryText)
+                    .frame(width: 38, alignment: .trailing)
+                }
               }
             }
           }
@@ -780,8 +779,14 @@ struct CaptureSettingsView: View {
               title: L10n.PreferencesCapture.annotationDefaultWidthTitle,
               description: L10n.PreferencesCapture.annotationDefaultWidthDescription
             ) {
-              Slider(value: $recordingAnnotationWidth, in: 1 ... 20, step: 1)
-                .frame(width: 150)
+              HStack(spacing: 8) {
+                Slider(value: $recordingAnnotationWidth, in: 1 ... 20, step: 1)
+                  .frame(width: 132)
+                Text("\(Int(recordingAnnotationWidth))pt")
+                  .font(ShotPasteTypography.monoSmall)
+                  .foregroundStyle(ShotPastePalette.secondaryText)
+                  .frame(width: 38, alignment: .trailing)
+              }
             }
 
             SettingRow(
@@ -841,8 +846,14 @@ struct CaptureSettingsView: View {
                 title: L10n.PreferencesCapture.fadeDurationTitle,
                 description: L10n.PreferencesCapture.fadeDurationDescription
               ) {
-                Slider(value: $recordingAnnotationFadeDuration, in: 0.05 ... 3, step: 0.05)
-                  .frame(width: 150)
+                HStack(spacing: 8) {
+                  Slider(value: $recordingAnnotationFadeDuration, in: 0.05 ... 3, step: 0.05)
+                    .frame(width: 132)
+                  Text(String(format: "%.2fs", recordingAnnotationFadeDuration))
+                    .font(ShotPasteTypography.monoSmall)
+                    .foregroundStyle(ShotPastePalette.secondaryText)
+                    .frame(width: 42, alignment: .trailing)
+                }
               }
             }
 

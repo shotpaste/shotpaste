@@ -12,26 +12,26 @@ enum QuickAccessAnimations {
   // MARK: - Panel Animations
 
   /// Panel enter duration for NSAnimationContext
-  static let panelEnterDuration: TimeInterval = 0.4
+  static let panelEnterDuration: TimeInterval = 0.28
 
   /// Panel exit duration for NSAnimationContext
-  static let panelExitDuration: TimeInterval = 0.25
+  static let panelExitDuration: TimeInterval = 0.2
 
   // MARK: - Card Animations
 
   /// Card insertion animation — smooth easeOut to avoid bouncy repositioning
-  static let cardInsert = Animation.easeOut(duration: 0.25)
+  static let cardInsert = Animation.easeOut(duration: 0.22)
 
   // MARK: - Hover Animations
 
   /// Hover overlay fade in/out
-  static let hoverOverlay = Animation.easeOut(duration: 0.15)
+  static let hoverOverlay = Animation.easeOut(duration: 0.14)
 
-  /// Button reveal with bounce
-  static let buttonReveal = Animation.spring(response: 0.25, dampingFraction: 0.6)
+  /// Button reveal with crisp spring
+  static let buttonReveal = Animation.spring(response: 0.22, dampingFraction: 0.78)
 
   /// Delay between button reveals (stagger effect)
-  static let buttonStaggerDelay: Double = 0.05
+  static let buttonStaggerDelay: Double = 0.03
 
   // MARK: - Progress Animations
 

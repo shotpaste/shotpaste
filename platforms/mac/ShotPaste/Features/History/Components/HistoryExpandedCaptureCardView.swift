@@ -34,21 +34,21 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
     VStack(spacing: 8) {
       preview
 
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 5) {
         Text(record.displayTitle)
-          .font(.system(size: 12, weight: .medium))
+          .font(ShotPasteTypography.subheadline)
           .foregroundColor(ShotPastePalette.text)
           .lineLimit(1)
           .truncationMode(.middle)
 
         Text(relativeTimeString(from: record.capturedAt))
-          .font(.system(size: 11))
+          .font(ShotPasteTypography.caption)
           .foregroundColor(ShotPastePalette.secondaryText)
 
         if let status = resolvedAudioProcessingStatus ?? record.audioProcessingStatus {
           Text(status.displayName)
-            .font(.system(size: 9, weight: .medium))
-            .foregroundColor(.secondary.opacity(0.82))
+            .font(ShotPasteTypography.badge)
+            .foregroundColor(ShotPastePalette.secondaryText)
             .lineLimit(1)
         }
         if let resultID = transcriptionResults.resultID(for: record) {
@@ -56,9 +56,13 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
             TranscriptionResultsWindowController.shared.show(resultID)
           } label: {
             Label(L10n.TranscriptionResults.view, systemImage: "text.bubble")
-              .font(.system(size: 10, weight: .medium))
+              .font(ShotPasteTypography.badge)
+              .foregroundStyle(ShotPastePalette.accent)
+              .padding(.horizontal, 7)
+              .padding(.vertical, 3)
+              .background(ShotPastePalette.accentSubtle, in: Capsule())
           }
-          .buttonStyle(.borderless)
+          .buttonStyle(.plain)
           .help(L10n.TranscriptionResults.view)
         }
       }
@@ -68,13 +72,13 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
     .background(cardBackground, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .overlay(
       RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
-        .stroke(cardBorderColor, lineWidth: isSelected ? 1.8 : 1)
+        .strokeBorder(cardBorderColor, lineWidth: isSelected ? 2 : 1)
     )
-    .shadow(color: cardShadowColor, radius: isSelected ? 14 : 3, x: 0, y: isSelected ? 8 : 2)
+    .shadow(color: cardShadowColor, radius: isSelected ? 14 : (isHovering ? 8 : 3), x: 0, y: isSelected ? 6 : (isHovering ? 4 : 2))
     .contentShape(RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .scaleEffect(isSelected ? 1.01 : (isHovering ? 1.005 : 1))
-    .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.9), value: isSelected)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion), value: isSelected)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
     .onHover { hovering in
       isHovering = hovering
     }
@@ -138,18 +142,19 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
         if record.captureType == .text {
           Text(record.textPreview ?? "")
             .font(.system(size: 12, design: .rounded))
-            .foregroundStyle(.primary.opacity(0.82))
+            .foregroundStyle(ShotPastePalette.text.opacity(0.86))
             .lineLimit(7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(12)
         } else if record.captureType == .audio {
-          VStack(spacing: 8) {
+          VStack(spacing: 6) {
             Image(systemName: record.captureType.systemIconName)
-              .font(.system(size: 34, weight: .medium))
+              .font(.system(size: 30, weight: .medium))
             Text(record.fileURL.pathExtension.uppercased())
-              .font(.system(size: 10, weight: .semibold, design: .monospaced))
+              .font(ShotPasteTypography.monoSmall)
           }
-          .foregroundColor(.secondary.opacity(0.68))
+          .foregroundColor(ShotPastePalette.secondaryText.opacity(0.85))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if isVisible, let thumbnailImage {
           Image(nsImage: thumbnailImage)
             .resizable()
@@ -157,32 +162,53 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
             .frame(width: geometry.size.width, height: geometry.size.height)
         } else {
           Image(systemName: record.captureType.systemIconName)
-            .font(.system(size: 30, weight: .medium))
-            .foregroundColor(.secondary.opacity(0.55))
+            .font(.system(size: 28, weight: .medium))
+            .foregroundColor(ShotPastePalette.secondaryText.opacity(0.6))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
 
         if !fileExists {
           Rectangle()
-            .fill(Color.black.opacity(0.44))
+            .fill(Color.black.opacity(0.48))
 
           VStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
               .font(.system(size: 16))
             Text(L10n.Common.fileMissing)
-              .font(.caption2.weight(.semibold))
+              .font(ShotPasteTypography.badge)
           }
           .foregroundColor(.white)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
 
         if let duration = displayedDuration, record.captureType != .screenshot {
           Text(duration)
-            .font(.caption2.weight(.semibold))
+            .font(ShotPasteTypography.badge)
+            .monospacedDigit()
             .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .background(Color.black.opacity(0.7), in: Capsule())
+            .padding(.vertical, 3.5)
+            .background(Color.black.opacity(0.72), in: Capsule())
             .foregroundColor(.white)
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+
+        if isHovering, fileExists {
+          HStack(spacing: 5) {
+            quickActionButton(
+              systemName: "doc.on.doc",
+              help: L10n.Common.copy,
+              action: copyItem
+            )
+            quickActionButton(
+              systemName: "arrow.up.forward.square",
+              help: L10n.Common.open,
+              action: openItem
+            )
+          }
+          .padding(7)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+          .transition(.opacity)
         }
 
         HStack(spacing: 8) {
@@ -193,10 +219,36 @@ struct HistoryExpandedCaptureCardView: View, Equatable {
       .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
       .overlay(
         RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
-          .stroke(previewBorderColor, lineWidth: 1)
+          .strokeBorder(previewBorderColor, lineWidth: 1)
       )
     }
     .aspectRatio(16 / 10, contentMode: .fit)
+  }
+
+  private func quickActionButton(
+    systemName: String,
+    help: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: systemName)
+        .font(.system(size: 10.5, weight: .semibold))
+        .foregroundColor(.white)
+        .frame(width: 24, height: 24)
+        .background(Color.black.opacity(0.68), in: Circle())
+        .overlay(
+          Circle()
+            .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75)
+        )
+    }
+    .buttonStyle(.plain)
+    .help(help)
+    .accessibilityLabel(help)
+  }
+
+  private func copyItem() {
+    guard fileExists else { return }
+    HistoryWindowController.shared.copyToClipboard([record])
   }
 
   private var cardBackground: AnyShapeStyle {

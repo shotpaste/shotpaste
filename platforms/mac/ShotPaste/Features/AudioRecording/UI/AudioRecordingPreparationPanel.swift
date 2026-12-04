@@ -12,6 +12,9 @@ import SwiftUI
 
 @MainActor
 final class AudioRecordingPreparationPanel: NSPanel {
+  private static let defaultPanelSize = NSSize(width: 430, height: 446)
+  private static let preparingPanelSize = NSSize(width: 340, height: 136)
+
   var onStart: ((AudioRecordingConfiguration) -> Void)?
   var onCancel: (() -> Void)?
 
@@ -19,7 +22,7 @@ final class AudioRecordingPreparationPanel: NSPanel {
 
   init(configuration: AudioRecordingConfiguration) {
     super.init(
-      contentRect: NSRect(x: 0, y: 0, width: 410, height: 440),
+      contentRect: NSRect(origin: .zero, size: Self.defaultPanelSize),
       styleMask: [.titled, .closable, .nonactivatingPanel],
       backing: .buffered,
       defer: false
@@ -33,6 +36,7 @@ final class AudioRecordingPreparationPanel: NSPanel {
     becomesKeyOnlyIfNeeded = true
     hasShadow = true
     appearance = ThemeManager.shared.nsAppearance
+    backgroundColor = ShotPastePalette.nsWindow
     setConfiguration(configuration)
     center()
   }
@@ -41,6 +45,8 @@ final class AudioRecordingPreparationPanel: NSPanel {
   override var canBecomeMain: Bool { false }
 
   func setConfiguration(_ configuration: AudioRecordingConfiguration) {
+    appearance = ThemeManager.shared.nsAppearance
+    backgroundColor = ShotPastePalette.nsWindow
     let view = AudioRecordingPreparationView(
       configuration: configuration,
       onStart: { [weak self] configuration in
@@ -53,12 +59,18 @@ final class AudioRecordingPreparationPanel: NSPanel {
     let host = NSHostingView(rootView: view)
     hostingView = host
     contentView = host
+    setContentSize(Self.defaultPanelSize)
+    center()
   }
 
   func showPreparingWithoutActivating() {
-    let host = NSHostingView(rootView: AudioRecordingPreparingView())
+    appearance = ThemeManager.shared.nsAppearance
+    backgroundColor = ShotPastePalette.nsWindow
+    let host = NSHostingView(rootView: AudioRecordingPreparingView(onCancel: { [weak self] in
+      self?.onCancel?()
+    }))
     contentView = host
-    setContentSize(NSSize(width: 320, height: 120))
+    setContentSize(Self.preparingPanelSize)
     center()
     orderFrontRegardless()
     makeKey()
@@ -69,26 +81,43 @@ final class AudioRecordingPreparationPanel: NSPanel {
   }
 
   func showWithoutActivating() {
+    appearance = ThemeManager.shared.nsAppearance
     orderFrontRegardless()
     makeKey()
   }
 }
 
 private struct AudioRecordingPreparingView: View {
+  @ObservedObject private var themeManager = ThemeManager.shared
+  let onCancel: () -> Void
+
   var body: some View {
-    VStack(spacing: 12) {
-      ProgressView()
+    VStack(spacing: 14) {
+      HStack(spacing: 10) {
+        ProgressView()
+          .controlSize(.small)
+        Text(L10n.AudioRecording.preparing)
+          .font(ShotPasteTypography.headline)
+          .foregroundStyle(ShotPastePalette.text)
+      }
+
+      Button(L10n.Common.cancel, action: onCancel)
+        .buttonStyle(.bordered)
         .controlSize(.small)
-      Text(L10n.AudioRecording.preparing)
-        .font(.headline)
+        .keyboardShortcut(.cancelAction)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .padding(22)
+    .padding(20)
+    .background(ShotPastePalette.window)
+    .tint(ShotPastePalette.action)
+    .preferredColorScheme(themeManager.systemAppearance)
   }
 }
 
 struct AudioRecordingPreparationView: View {
   @State private var configuration: AudioRecordingConfiguration
+  @State private var microphoneDevices: [AVCaptureDevice] = []
+  @ObservedObject private var themeManager = ThemeManager.shared
 
   let onStart: (AudioRecordingConfiguration) -> Void
   let onCancel: () -> Void
@@ -103,15 +132,8 @@ struct AudioRecordingPreparationView: View {
     self.onCancel = onCancel
   }
 
-  private var microphoneDevices: [AVCaptureDevice] {
-    RecordingMicrophoneDeviceProvider.captureDevices()
-  }
-
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text(L10n.AudioRecording.preparationTitle)
-        .font(.title3.weight(.semibold))
-
+    VStack(spacing: 0) {
       Form {
         Section {
           Toggle(L10n.AudioRecording.systemAudio, isOn: $configuration.capturesSystemAudio)
@@ -119,17 +141,21 @@ struct AudioRecordingPreparationView: View {
 
           if configuration.capturesMicrophone {
             Picker(L10n.AudioRecording.microphoneDevice, selection: microphoneSelection) {
-              Text(L10n.AudioRecording.microphoneDevice).tag(Optional<String>.none)
+              Text(L10n.Common.automatic).tag(Optional<String>.none)
               ForEach(microphoneDevices, id: \.uniqueID) { device in
                 Text(device.localizedName).tag(Optional(device.uniqueID))
               }
             }
           }
+
+          if !configuration.hasAudioSource {
+            ShotPasteCalloutBanner(tone: .warning, message: L10n.RecordingTranscription.requiresAudio)
+          }
         }
 
         Section {
           Picker(L10n.AudioRecording.primaryLanguage, selection: $configuration.primaryLanguage) {
-            ForEach([AudioRecordingLanguage.auto, .en, .zhHans, .zhHant], id: \.rawValue) { language in
+            ForEach(AudioRecordingLanguage.allCases, id: \.rawValue) { language in
               Text(languageLabel(language)).tag(language)
             }
           }
@@ -149,21 +175,29 @@ struct AudioRecordingPreparationView: View {
           )
           .disabled(RecordingTranscriptionConfiguration.current() == nil)
           if RecordingTranscriptionConfiguration.current() == nil {
-            Text(L10n.CloudTranscription.invalidConfiguration).font(.caption).foregroundStyle(.secondary)
+            ShotPasteCalloutBanner(tone: .info, message: L10n.CloudTranscription.invalidConfiguration)
           }
           Toggle(L10n.AudioRecording.automaticAI, isOn: automaticAIBinding)
             .disabled(!configuration.automaticTranscription)
         }
       }
       .formStyle(.grouped)
+      .scrollContentBackground(.hidden)
 
-      HStack {
+      Rectangle()
+        .fill(ShotPastePalette.divider)
+        .frame(height: 1)
+
+      HStack(spacing: 10) {
         Text(L10n.AudioRecording.privacyDisclosure)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(ShotPasteTypography.footnote)
+          .foregroundStyle(ShotPastePalette.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
-        Spacer()
+        Spacer(minLength: 8)
         Button(L10n.Common.cancel, action: onCancel)
+          .buttonStyle(.bordered)
+          .controlSize(.small)
+          .keyboardShortcut(.cancelAction)
         Button(L10n.AudioRecording.startButton) {
           var selected = configuration
           selected.automaticTranscription = selected.automaticTranscription && RecordingTranscriptionConfiguration.current() != nil
@@ -174,10 +208,21 @@ struct AudioRecordingPreparationView: View {
         .disabled(!configuration.hasAudioSource)
         .keyboardShortcut(.defaultAction)
         .buttonStyle(.borderedProminent)
+        .controlSize(.small)
       }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 12)
+      .background(ShotPastePalette.chrome)
     }
-    .padding(18)
-    .frame(minWidth: 410, minHeight: 430)
+    .font(ShotPasteTypography.body)
+    .foregroundStyle(ShotPastePalette.text)
+    .tint(ShotPastePalette.action)
+    .background(ShotPastePalette.window)
+    .frame(minWidth: 430, minHeight: 446)
+    .preferredColorScheme(themeManager.systemAppearance)
+    .onAppear {
+      microphoneDevices = RecordingMicrophoneDeviceProvider.captureDevices()
+    }
   }
 
   private var microphoneSelection: Binding<String?> {
@@ -206,7 +251,7 @@ struct AudioRecordingPreparationView: View {
 
   private func languageLabel(_ language: AudioRecordingLanguage) -> String {
     switch language {
-    case .auto: "Auto"
+    case .auto: L10n.CloudTranscription.automatic
     case .en: "English"
     case .zhHans: "简体中文"
     case .zhHant: "繁體中文"

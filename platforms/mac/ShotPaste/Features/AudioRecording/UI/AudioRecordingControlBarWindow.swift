@@ -16,15 +16,19 @@ final class AudioRecordingControlBarWindow: NSPanel {
   var onDelete: (() -> Void)?
   var onStop: (() -> Void)?
 
+  private var hostingView: NSHostingView<AudioRecordingControlBarView>?
+
   init(coordinator: AudioRecordingCoordinator) {
     super.init(
-      contentRect: NSRect(x: 0, y: 0, width: 470, height: 72),
+      contentRect: NSRect(x: 0, y: 0, width: 440, height: 50),
       styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
     isOpaque = false
     backgroundColor = .clear
+    sharingType = .none
+    animationBehavior = .none
     isReleasedWhenClosed = false
     level = .floating
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -42,19 +46,35 @@ final class AudioRecordingControlBarWindow: NSPanel {
       onDelete: { [weak self] in self?.onDelete?() },
       onStop: { [weak self] in self?.onStop?() }
     )
-    contentView = NSHostingView(rootView: view)
-    positionOnMainScreen()
+    let hosting = NSHostingView(rootView: view)
+    hostingView = hosting
+    contentView = hosting
+    resizeToFitContent()
+    positionOnActiveScreen()
   }
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
 
   func showWithoutActivating() {
+    appearance = ThemeManager.shared.nsAppearance
+    resizeToFitContent()
+    positionOnActiveScreen()
     orderFrontRegardless()
   }
 
-  private func positionOnMainScreen() {
-    guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+  private func resizeToFitContent() {
+    guard let hostingView else { return }
+    hostingView.layoutSubtreeIfNeeded()
+    let fittingSize = hostingView.fittingSize
+    if fittingSize.width > 0, fittingSize.height > 0 {
+      setContentSize(CGSize(width: ceil(fittingSize.width), height: ceil(fittingSize.height)))
+      invalidateShadow()
+    }
+  }
+
+  private func positionOnActiveScreen() {
+    let screen = ScreenUtility.activeScreen()
     let frame = screen.visibleFrame
     setFrameOrigin(
       CGPoint(
@@ -68,81 +88,153 @@ final class AudioRecordingControlBarWindow: NSPanel {
 struct AudioRecordingControlBarView: View {
   @ObservedObject var coordinator: AudioRecordingCoordinator
   @ObservedObject var recorder: ScreenRecordingManager
+  @ObservedObject private var themeManager = ThemeManager.shared
 
   let onPauseResume: () -> Void
   let onRestart: () -> Void
   let onDelete: () -> Void
   let onStop: () -> Void
 
+  @State private var indicatorOpacity: Double = 1.0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var isPaused: Bool { coordinator.state == .paused }
   private var isActive: Bool { coordinator.state == .recording }
+  private var isSaving: Bool { coordinator.state == .saving }
 
   var body: some View {
-    HStack(spacing: 11) {
-      Circle()
-        .fill(.red)
-        .frame(width: 8, height: 8)
-        .opacity(isPaused ? 0.35 : 1)
+    HStack(spacing: 8) {
+      ShotPasteDragGripView()
+        .frame(width: 16, height: 24)
         .accessibilityHidden(true)
 
-      Text(coordinator.formattedElapsed)
-        .font(.system(size: 13, weight: .medium, design: .monospaced))
-        .frame(minWidth: 54, alignment: .leading)
+      RecordingToolbarDivider()
 
-      audioActivity(
-        icon: "speaker.wave.2.fill",
-        active: coordinator.configuration.capturesSystemAudio,
-        label: coordinator.configuration.capturesSystemAudio
-          ? L10n.AudioRecording.systemActive : L10n.AudioRecording.systemInactive
+      HStack(spacing: 7) {
+        Circle()
+          .fill(isPaused ? ShotPastePalette.warning : ShotPastePalette.danger)
+          .frame(width: 8, height: 8)
+          .opacity(isPaused ? 0.85 : indicatorOpacity)
+          .animation(
+            reduceMotion || isPaused || isSaving ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true),
+            value: indicatorOpacity
+          )
+          .onAppear { indicatorOpacity = reduceMotion ? 1 : 0.3 }
+          .onChange(of: reduceMotion) { isReduced in
+            indicatorOpacity = isReduced ? 1 : 0.3
+          }
+          .accessibilityHidden(true)
+
+        Text(coordinator.formattedElapsed)
+          .font(ShotPasteTypography.mono)
+          .monospacedDigit()
+          .foregroundStyle(isPaused ? ShotPastePalette.secondaryText : ShotPastePalette.text)
+          .frame(minWidth: 50, alignment: .leading)
+      }
+      .padding(.horizontal, 8)
+      .padding(.vertical, 5)
+      .background(
+        ShotPastePalette.surfaceSubtle,
+        in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
       )
-      audioActivity(
-        icon: "mic.fill",
-        active: coordinator.configuration.capturesMicrophone,
-        label: coordinator.configuration.capturesMicrophone
-          ? L10n.AudioRecording.microphoneActive : L10n.AudioRecording.microphoneInactive
-      )
+
+      HStack(spacing: 4) {
+        audioActivity(
+          icon: coordinator.configuration.capturesSystemAudio ? "speaker.wave.2.fill" : "speaker.slash.fill",
+          active: coordinator.configuration.capturesSystemAudio,
+          label: coordinator.configuration.capturesSystemAudio
+            ? L10n.AudioRecording.systemActive : L10n.AudioRecording.systemInactive
+        )
+        audioActivity(
+          icon: coordinator.configuration.capturesMicrophone ? "mic.fill" : "mic.slash.fill",
+          active: coordinator.configuration.capturesMicrophone,
+          label: coordinator.configuration.capturesMicrophone
+            ? L10n.AudioRecording.microphoneActive : L10n.AudioRecording.microphoneInactive
+        )
+      }
 
       RecordingWaveformView(
         level: recorder.audioLevelMeter.level,
         isActive: isActive && !reduceMotion
       )
-      .frame(width: 84, height: 34)
-      .clipShape(RoundedRectangle(cornerRadius: 7))
+      .frame(width: 78, height: 30)
+      .background(ShotPastePalette.surfaceSubtle)
+      .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(ShotPastePalette.divider, lineWidth: 0.75)
+      )
 
-      Divider().frame(height: 22)
+      RecordingToolbarDivider()
 
-      Button(action: onPauseResume) {
-        Image(systemName: isPaused ? "play.fill" : "pause.fill")
+      HStack(spacing: 3) {
+        Button(action: onPauseResume) {
+          Image(systemName: isPaused ? "play.fill" : "pause.fill")
+            .font(.system(size: 13.5, weight: .medium))
+        }
+        .buttonStyle(
+          ShotPasteIconButtonStyle(
+            size: Size.toolbarButton,
+            cornerRadius: Size.radiusMd,
+            isSelected: isPaused,
+            isActiveTint: isPaused ? ShotPastePalette.warning : nil
+          )
+        )
+        .disabled(isSaving)
+        .help(isPaused ? L10n.AudioRecording.resume : L10n.AudioRecording.pause)
+        .accessibilityLabel(isPaused ? L10n.AudioRecording.resume : L10n.AudioRecording.pause)
+
+        Button(action: onRestart) {
+          Image(systemName: "arrow.counterclockwise")
+            .font(.system(size: 13.5, weight: .medium))
+        }
+        .buttonStyle(ShotPasteIconButtonStyle(size: Size.toolbarButton, cornerRadius: Size.radiusMd))
+        .disabled(isSaving)
+        .help(L10n.AudioRecording.restart)
+        .accessibilityLabel(L10n.AudioRecording.restart)
+
+        Button(action: onDelete) {
+          Image(systemName: "trash")
+            .font(.system(size: 13.5, weight: .medium))
+        }
+        .buttonStyle(
+          ShotPasteIconButtonStyle(
+            size: Size.toolbarButton,
+            cornerRadius: Size.radiusMd,
+            isDestructive: true
+          )
+        )
+        .disabled(isSaving)
+        .help(L10n.AudioRecording.delete)
+        .accessibilityLabel(L10n.AudioRecording.delete)
       }
-      .audioControlLabel(isPaused ? L10n.AudioRecording.resume : L10n.AudioRecording.pause)
 
-      Button(action: onRestart) {
-        Image(systemName: "arrow.counterclockwise")
-      }
-      .audioControlLabel(L10n.AudioRecording.restart)
-
-      Button(action: onDelete) {
-        Image(systemName: "trash")
-      }
-      .audioControlLabel(L10n.AudioRecording.delete)
+      RecordingToolbarDivider()
 
       Button(action: onStop) {
-        Text(L10n.AudioRecording.stop)
+        HStack(spacing: 5) {
+          if isSaving {
+            ProgressView()
+              .controlSize(.mini)
+              .tint(.white)
+          } else {
+            Image(systemName: "stop.fill")
+              .font(.system(size: 10, weight: .bold))
+          }
+          Text(isSaving ? L10n.AudioRecording.saving : L10n.AudioRecording.stop)
+            .font(ShotPasteTypography.selected)
+        }
       }
-      .buttonStyle(.borderedProminent)
-      .tint(.red)
-      .controlSize(.small)
+      .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: Size.radiusMd, horizontalPadding: 12, minHeight: 32))
+      .disabled(isSaving)
       .accessibilityLabel(L10n.AudioRecording.stop)
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
-    .overlay(
-      RoundedRectangle(cornerRadius: 15)
-        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
-    )
+    .padding(.horizontal, 10)
+    .padding(.vertical, 7)
+    .foregroundStyle(ShotPastePalette.text)
+    .tint(ShotPastePalette.action)
+    .background(ShotPastePanelBackground(cornerRadius: Size.radiusLg))
+    .preferredColorScheme(themeManager.systemAppearance)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(statusLabel)
   }
@@ -163,17 +255,14 @@ struct AudioRecordingControlBarView: View {
 
   private func audioActivity(icon: String, active: Bool, label: String) -> some View {
     Image(systemName: icon)
-      .font(.system(size: 11, weight: .medium))
-      .foregroundStyle(active ? Color.primary : Color.secondary.opacity(0.35))
+      .font(.system(size: 11.5, weight: .semibold))
+      .foregroundStyle(active ? ShotPastePalette.accent : ShotPastePalette.secondaryText.opacity(0.55))
+      .frame(width: 24, height: 24)
+      .background(
+        active ? ShotPastePalette.accentSubtle : ShotPastePalette.surfaceSubtle,
+        in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+      )
+      .help(label)
       .accessibilityLabel(label)
-  }
-}
-
-private extension View {
-  func audioControlLabel(_ label: String) -> some View {
-    buttonStyle(.borderless)
-      .controlSize(.small)
-      .accessibilityLabel(label)
-      .frame(width: 22, height: 22)
   }
 }

@@ -85,6 +85,8 @@ struct QuickAccessActionCustomizationView: View {
             actionStore.resetToDefaults()
             swipeActionStore.resetToDefaults()
           }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
         }
       }
       .padding(.vertical, 4)
@@ -101,14 +103,14 @@ private struct QuickAccessActionConfigurationRow: View {
   @Binding var draggedAction: QuickAccessActionKind?
   @Binding var activeDragID: UUID?
   @State private var isHandleHovered = false
+  @State private var isRowHovered = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 8) {
       // Drag handle — reorder only
-      Image(systemName: "line.3.horizontal")
-        .font(.system(size: 11, weight: .medium))
-        .foregroundStyle(isHandleHovered ? .secondary : .quaternary)
-        .frame(width: 14)
+      ShotPasteDragGripView(isDragging: draggedAction == action)
+        .frame(width: 18, height: 22)
         .contentShape(Rectangle().inset(by: -4))
         .onHover { isHandleHovered = $0 }
         .onDrag {
@@ -152,6 +154,7 @@ private struct QuickAccessActionConfigurationRow: View {
 
         Toggle("", isOn: $isEnabled)
           .labelsHidden()
+          .accessibilityLabel(action.settingsTitle)
       }
       .contentShape(Rectangle())
       .onDrag {
@@ -162,9 +165,14 @@ private struct QuickAccessActionConfigurationRow: View {
       }
     }
     .padding(.horizontal, 10)
-    .padding(.vertical, 6)
-    .background(draggedAction == action ? Color(NSColor.selectedControlColor).opacity(0.15) : Color.clear)
+    .padding(.vertical, 7)
+    .background(
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .fill(rowBackgroundColor)
+    )
     .opacity(draggedAction == action ? 0.35 : 1.0)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isRowHovered)
+    .onHover { isRowHovered = $0 }
     .onDrop(of: [UTType.quickAccessReorder], delegate: ReorderDropDelegate(
       targetAction: action,
       targetIndex: index,
@@ -173,25 +181,47 @@ private struct QuickAccessActionConfigurationRow: View {
     ))
   }
 
+  private var rowBackgroundColor: Color {
+    if draggedAction == action { return ShotPastePalette.selected }
+    return isRowHovered ? ShotPastePalette.hover.opacity(0.65) : Color.clear
+  }
+
   private var actionLabel: some View {
     HStack(spacing: 10) {
       Image(systemName: action.systemImage)
-        .font(.system(size: 14, weight: .semibold))
-        .foregroundStyle(.secondary)
-        .frame(width: 18)
+        .font(.system(size: 13.5, weight: .semibold))
+        .foregroundStyle(assignedSlot != nil ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
+        .frame(width: 22, height: 22)
+        .background(
+          (assignedSlot != nil ? ShotPastePalette.accentSubtle : ShotPastePalette.surfaceSubtle),
+          in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+        )
 
       Text(action.settingsTitle)
+        .font(ShotPasteTypography.label)
+        .foregroundStyle(ShotPastePalette.text)
         .lineLimit(1)
     }
   }
 
   private var placementBadge: some View {
-    Text(assignedSlot?.settingsTitle ?? L10n.PreferencesQuickAccess.notOnCard)
-      .font(.caption2.weight(.semibold))
-      .foregroundStyle(.secondary)
-      .padding(.horizontal, 7)
+    let isAssigned = assignedSlot != nil
+    return Text(assignedSlot?.settingsTitle ?? L10n.PreferencesQuickAccess.notOnCard)
+      .font(ShotPasteTypography.badge)
+      .foregroundStyle(isAssigned ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
+      .padding(.horizontal, 8)
       .padding(.vertical, 3)
-      .background(.quaternary, in: Capsule())
+      .background(
+        isAssigned ? ShotPastePalette.accentSubtle : ShotPastePalette.surfaceSubtle,
+        in: Capsule()
+      )
+      .overlay(
+        Capsule()
+          .strokeBorder(
+            isAssigned ? ShotPastePalette.accent.opacity(0.25) : ShotPastePalette.border.opacity(0.7),
+            lineWidth: 0.75
+          )
+      )
   }
 }
 

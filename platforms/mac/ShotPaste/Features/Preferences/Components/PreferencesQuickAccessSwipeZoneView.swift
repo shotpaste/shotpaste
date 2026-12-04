@@ -25,25 +25,26 @@ struct QuickAccessPreviewSwipeZone: View {
     Group {
       if let action {
         Image(systemName: action.systemImage)
-          .font(.system(size: 10, weight: .bold))
-          .foregroundColor(.white)
-          .frame(width: 20, height: 20)
-          .background(Circle().fill(Color.black.opacity(0.62)))
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(.white)
+          .frame(width: 24, height: 24)
+          .background(Circle().fill(ShotPastePalette.action))
+          .shadow(color: ShotPastePalette.contactShadow, radius: 2, y: 1)
       } else {
         Circle()
-          .stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+          .strokeBorder(ShotPastePalette.secondaryText.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 3]))
           .overlay(
             Image(systemName: "plus")
-              .font(.system(size: 9, weight: .bold))
-              .foregroundColor(.white.opacity(0.8))
+              .font(.system(size: 10, weight: .semibold))
+              .foregroundStyle(ShotPastePalette.secondaryText)
           )
-          .frame(width: 20, height: 20)
-          .background(Circle().fill(Color.black.opacity(0.25)))
+          .frame(width: 24, height: 24)
+          .background(Circle().fill(ShotPastePalette.surfaceSubtle))
       }
     }
     .frame(width: diameter, height: diameter)
     .overlay(
-      Circle().stroke(isActive ? Color(nsColor: .controlAccentColor) : Color.clear, lineWidth: 2)
+      Circle().stroke(isActive ? ShotPastePalette.action : Color.clear, lineWidth: 2)
     )
     .contentShape(Circle())
     .scaleEffect(isActive ? 1.1 : 1)
@@ -51,10 +52,10 @@ struct QuickAccessPreviewSwipeZone: View {
 
   private var directionLabel: some View {
     Text(direction.displayName)
-      .font(.caption2.weight(.semibold))
+      .font(ShotPasteTypography.badge)
       .lineLimit(1)
       .minimumScaleFactor(0.8)
-      .foregroundStyle(isActive ? .primary : .tertiary)
+      .foregroundStyle(isActive ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
   }
 
   private var swipeActionTitle: String {

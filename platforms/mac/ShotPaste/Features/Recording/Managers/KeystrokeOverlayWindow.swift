@@ -173,9 +173,10 @@ private final class KeystrokeBadgeView: NSView {
   private let bgLayer = CAShapeLayer()
 
   private let badgeFontSize: CGFloat
-  private let horizontalPadding: CGFloat = 14
+  private let horizontalPadding: CGFloat = 15
   private let verticalPadding: CGFloat = 8
-  private let badgeCornerRadius: CGFloat = 8
+  private let badgeCornerRadius: CGFloat = 10
+  private let maxBadgeWidth: CGFloat = 380
 
   /// Cached font to avoid repeated allocation
   private let cachedFont: NSFont
@@ -186,7 +187,7 @@ private final class KeystrokeBadgeView: NSView {
 
   init(fontSize: CGFloat = 16) {
     badgeFontSize = fontSize
-    cachedFont = NSFont.systemFont(ofSize: fontSize, weight: .medium)
+    cachedFont = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
     super.init(frame: .zero)
     wantsLayer = true
     layer?.masksToBounds = false
@@ -199,9 +200,19 @@ private final class KeystrokeBadgeView: NSView {
   }
 
   private func setupLayers() {
-    // Background layer
-    bgLayer.fillColor = NSColor(white: 0.12, alpha: 0.85).cgColor
+    let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+
+    // Background layer with subtle contrast border and soft shadow
+    bgLayer.fillColor = NSColor(srgbRed: 0.11, green: 0.13, blue: 0.17, alpha: 0.90).cgColor
+    bgLayer.strokeColor = NSColor.white.withAlphaComponent(0.18).cgColor
+    bgLayer.lineWidth = 1
     bgLayer.cornerRadius = badgeCornerRadius
+    bgLayer.cornerCurve = .continuous
+    bgLayer.contentsScale = scale
+    bgLayer.shadowColor = NSColor.black.cgColor
+    bgLayer.shadowOpacity = 0.32
+    bgLayer.shadowRadius = 8
+    bgLayer.shadowOffset = CGSize(width: 0, height: -3)
     layer?.addSublayer(bgLayer)
 
     // Text layer
@@ -209,9 +220,16 @@ private final class KeystrokeBadgeView: NSView {
     textLayer.fontSize = badgeFontSize
     textLayer.foregroundColor = NSColor.white.cgColor
     textLayer.alignmentMode = .center
-    textLayer.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
-    textLayer.truncationMode = .none
+    textLayer.contentsScale = scale
+    textLayer.truncationMode = .end
     layer?.addSublayer(textLayer)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+    bgLayer.contentsScale = scale
+    textLayer.contentsScale = scale
   }
 
   func updateText(_ text: String) {
@@ -219,14 +237,18 @@ private final class KeystrokeBadgeView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
+    let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+    bgLayer.contentsScale = scale
+    textLayer.contentsScale = scale
     textLayer.string = text
 
     // Measure text size using cached font
     let attrs: [NSAttributedString.Key: Any] = [.font: cachedFont]
     let textSize = (text as NSString).size(withAttributes: attrs)
 
-    let badgeWidth = textSize.width + horizontalPadding * 2
-    let badgeHeight = textSize.height + verticalPadding * 2
+    let badgeWidth = min(maxBadgeWidth, ceil(textSize.width) + horizontalPadding * 2)
+    let badgeHeight = ceil(textSize.height) + verticalPadding * 2
+    let availableTextWidth = max(1, badgeWidth - horizontalPadding * 2)
 
     // Update stored constraints (or create if first time)
     if let wc = widthConstraint, let hc = heightConstraint {
@@ -242,18 +264,20 @@ private final class KeystrokeBadgeView: NSView {
 
     // Position layers
     let bounds = CGRect(origin: .zero, size: CGSize(width: badgeWidth, height: badgeHeight))
-    bgLayer.frame = bounds
-    bgLayer.path = CGPath(
+    let roundedPath = CGPath(
       roundedRect: bounds,
       cornerWidth: badgeCornerRadius,
       cornerHeight: badgeCornerRadius,
       transform: nil
     )
+    bgLayer.frame = bounds
+    bgLayer.path = roundedPath
+    bgLayer.shadowPath = roundedPath
 
     textLayer.frame = CGRect(
       x: horizontalPadding,
-      y: verticalPadding - 1,
-      width: textSize.width,
+      y: (badgeHeight - textSize.height) / 2 - 0.5,
+      width: availableTextWidth,
       height: textSize.height
     )
 

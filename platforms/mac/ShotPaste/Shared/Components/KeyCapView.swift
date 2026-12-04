@@ -7,45 +7,53 @@
 
 import SwiftUI
 
-/// Renders a single keyboard key as a raised keycap pill
+/// Renders a single keyboard key as a raised tactile keycap pill
 struct KeyCapView: View {
   let symbol: String
   var fontSize: CGFloat = 12
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     Text(symbol)
-      .font(.system(size: fontSize, weight: .medium, design: .rounded))
-      .foregroundColor(.primary)
-      .frame(minWidth: 24, minHeight: 22)
+      .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+      .foregroundStyle(ShotPastePalette.text)
+      .frame(minWidth: max(22, fontSize + 11), minHeight: max(20, fontSize + 10))
       .padding(.horizontal, 6)
       .background(
-        RoundedRectangle(cornerRadius: 5, style: .continuous)
-          .fill(Color(nsColor: .controlBackgroundColor))
-          .shadow(color: .black.opacity(0.06), radius: 0.5, x: 0, y: 0.5)
+        RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+          .fill(ShotPastePalette.card)
+          .shadow(
+            color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08),
+            radius: 0.75,
+            x: 0,
+            y: 1
+          )
       )
       .overlay(
-        RoundedRectangle(cornerRadius: 5, style: .continuous)
-          .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+        RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+          .strokeBorder(ShotPastePalette.innerHighlight, lineWidth: 0.5)
+          .padding(0.5)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+          .strokeBorder(ShotPastePalette.border, lineWidth: 1)
       )
   }
 }
 
-/// Renders an array of key parts as keycap pills separated by "+"
+/// Renders an array of key parts as keycap pills separated by subtle spacing
 struct KeyCapGroupView: View {
   let parts: [String]
   var fontSize: CGFloat = 12
 
   var body: some View {
-    HStack(spacing: 4) {
-      ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-        if index > 0 {
-          Text("+")
-            .font(.system(size: 10, weight: .regular))
-            .foregroundColor(.secondary)
-        }
+    HStack(spacing: 3) {
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
         KeyCapView(symbol: part, fontSize: fontSize)
       }
     }
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(parts.joined(separator: " + "))
   }
 }
 

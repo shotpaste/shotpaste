@@ -174,14 +174,16 @@ private struct AppToastPresentation: Equatable {
 @MainActor
 private final class AppToastViewModel: ObservableObject {
   @Published private(set) var presentation: AppToastPresentation
+  @Published private(set) var presentationToken: UInt64 = 0
 
   init(presentation: AppToastPresentation) {
     self.presentation = presentation
   }
 
   func update(_ presentation: AppToastPresentation, animated: Bool) {
-    if animated {
-      withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+    presentationToken &+= 1
+    if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      withAnimation(ShotPasteMotion.snappySpring) {
         self.presentation = presentation
       }
     } else {
@@ -283,13 +285,18 @@ final class AppToastManager {
     let viewModel = resolveViewModel(for: presentation)
     let isExistingPanelVisible = panel?.isVisible == true
 
+    let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
     if let panel {
+      panel.appearance = ThemeManager.shared.nsAppearance
       if !panel.isVisible {
         panel.setFrame(frame, display: true)
-        panel.alphaValue = 0
+        panel.invalidateShadow()
+        panel.alphaValue = reduceMotion ? 1 : 0
         panel.orderFrontRegardless()
       } else {
-        panel.setFrame(frame, display: true, animate: true)
+        panel.setFrame(frame, display: true, animate: !reduceMotion)
+        panel.invalidateShadow()
       }
     } else {
       let newPanel = NSPanel(
@@ -304,20 +311,32 @@ final class AppToastManager {
       newPanel.hasShadow = true
       newPanel.hidesOnDeactivate = false
       newPanel.ignoresMouseEvents = true
+      newPanel.appearance = ThemeManager.shared.nsAppearance
       newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
       newPanel.contentView = NSHostingView(rootView: AppToastView(viewModel: viewModel))
-      newPanel.alphaValue = 0
+      newPanel.alphaValue = reduceMotion ? 1 : 0
       newPanel.orderFrontRegardless()
       panel = newPanel
     }
 
     viewModel.update(presentation, animated: isExistingPanelVisible)
 
-    if let panel {
+    if let panel, !reduceMotion {
       NSAnimationContext.runAnimationGroup { context in
         context.duration = 0.16
         panel.animator().alphaValue = 1
       }
+    }
+
+    if let panel {
+      NSAccessibility.post(
+        element: panel,
+        notification: .announcementRequested,
+        userInfo: [
+          .announcement: trimmed,
+          .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ]
+      )
     }
 
     guard let duration else { return true }
@@ -344,11 +363,20 @@ final class AppToastManager {
     guard presentationID == activePresentationID else { return }
     guard let panel else { return }
 
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      panel.orderOut(nil)
+      return
+    }
+
     NSAnimationContext.runAnimationGroup { context in
       context.duration = 0.16
       panel.animator().alphaValue = 0
-    } completionHandler: {
-      panel.orderOut(nil)
+    } completionHandler: { [weak self] in
+      MainActor.assumeIsolated {
+        // Guard against a newer toast shown during fade-out being immediately ordered out.
+        guard let self, self.activePresentationID == presentationID else { return }
+        panel.orderOut(nil)
+      }
     }
   }
 
@@ -403,6 +431,8 @@ final class AppToastManager {
 
 private struct AppToastView: View {
   @ObservedObject var viewModel: AppToastViewModel
+  @ObservedObject private var themeManager = ThemeManager.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var appeared = false
 
   var body: some View {
@@ -413,27 +443,28 @@ private struct AppToastView: View {
 
       Text(presentation.message)
         .font(.system(size: presentation.variant.textFontSize, weight: presentation.variant.textWeight))
-        .foregroundColor(.primary)
+        .foregroundStyle(ShotPastePalette.text)
         .lineLimit(presentation.variant.lineLimit)
         .multilineTextAlignment(.leading)
     }
     .padding(.horizontal, presentation.variant.horizontalPadding)
     .padding(.vertical, presentation.variant.verticalPadding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(
-      .regularMaterial,
-      in: RoundedRectangle(cornerRadius: presentation.variant.cornerRadius, style: .continuous)
-    )
-    .overlay(
-      RoundedRectangle(cornerRadius: presentation.variant.cornerRadius, style: .continuous)
-        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
-    )
-    .scaleEffect(appeared ? 1.0 : 0.95)
+    .background(ShotPastePanelBackground(cornerRadius: presentation.variant.cornerRadius))
+    .scaleEffect(reduceMotion || appeared ? 1.0 : 0.96)
     .opacity(appeared ? 1.0 : 0.0)
+    .preferredColorScheme(themeManager.systemAppearance)
     .onAppear {
-      withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+      if reduceMotion {
         appeared = true
+      } else {
+        withAnimation(ShotPasteMotion.snappySpring) {
+          appeared = true
+        }
       }
+    }
+    .onChange(of: viewModel.presentationToken) { _ in
+      appeared = true
     }
   }
 

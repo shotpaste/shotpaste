@@ -19,20 +19,6 @@ struct AdvancedSettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-        SettingRow(
-          icon: "arrow.counterclockwise.circle",
-          title: L10n.PreferencesAdvanced.restoreDefaultsTitle,
-          description: L10n.PreferencesAdvanced.restoreDefaultsDescription
-        ) {
-          Button(L10n.PreferencesAdvanced.restoreDefaultsButton, role: .destructive) {
-            isRestoreConfirmationPresented = true
-          }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
-        }
-      }
-
       Section(L10n.PreferencesAdvanced.diagnosticsSection) {
         SettingRow(
           icon: "doc.text.magnifyingglass",
@@ -41,6 +27,7 @@ struct AdvancedSettingsView: View {
         ) {
           Toggle("", isOn: $diagnosticsEnabled)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesAdvanced.diagnosticLoggingTitle)
         }
 
         SettingRow(
@@ -49,15 +36,18 @@ struct AdvancedSettingsView: View {
           description: L10n.PreferencesAdvanced.logRetentionDescription(diagnosticsRetentionDays)
         ) {
           HStack(spacing: 8) {
-            Text("\(diagnosticsRetentionDays)d")
-              .frame(width: 36, alignment: .trailing)
+            Text("\(diagnosticsRetentionDays)")
+              .font(ShotPasteTypography.monoSmall)
+              .frame(width: 30, alignment: .trailing)
               .monospacedDigit()
-              .foregroundColor(.secondary)
+              .foregroundStyle(ShotPastePalette.secondaryText)
             Stepper("", value: $diagnosticsRetentionDays, in: LogCleanupScheduler.retentionDaysRange)
               .labelsHidden()
           }
-          .frame(width: 120, alignment: .trailing)
+          .frame(width: 96, alignment: .trailing)
         }
+        .disabled(!diagnosticsEnabled)
+        .opacity(diagnosticsEnabled ? 1 : 0.55)
 
         SettingRow(
           icon: "folder",
@@ -80,6 +70,20 @@ struct AdvancedSettingsView: View {
         ) {
           Button(L10n.Common.open) {
             isLegalNoticesPresented = true
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
+        }
+      }
+
+      Section {
+        SettingRow(
+          icon: "arrow.counterclockwise.circle",
+          title: L10n.PreferencesAdvanced.restoreDefaultsTitle,
+          description: L10n.PreferencesAdvanced.restoreDefaultsDescription
+        ) {
+          Button(L10n.PreferencesAdvanced.restoreDefaultsButton, role: .destructive) {
+            isRestoreConfirmationPresented = true
           }
           .buttonStyle(.bordered)
           .controlSize(.small)

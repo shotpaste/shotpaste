@@ -46,6 +46,11 @@ enum QuickAccessPosition: String, CaseIterable, Codable {
     self == .topLeft || self == .bottomLeft
   }
 
+  /// Check if position is anchored to the top edge of screen
+  var isTopSide: Bool {
+    self == .topLeft || self == .topRight
+  }
+
   // MARK: - Animation Support
 
   /// Calculate off-screen origin for slide-in animation

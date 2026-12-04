@@ -118,16 +118,17 @@ final class QuickAccessPinDragHandleNSView: NSView, NSDraggingSource {
     savedWindowFrame = window?.frame
 
     let dragItem = NSDraggingItem(pasteboardWriter: dragFileURL as NSURL)
-    let imageSize = NSSize(width: 120, height: 80)
-    let dragImage = NSImage(size: imageSize)
-    dragImage.lockFocus()
-    thumbnail.draw(
-      in: NSRect(origin: .zero, size: imageSize),
-      from: .zero,
-      operation: .sourceOver,
-      fraction: 0.82
-    )
-    dragImage.unlockFocus()
+    let imageSize = Self.aspectPreservingDragSize(for: thumbnail.size, maxDimension: 128)
+    let dragImage = NSImage(size: imageSize, flipped: false) { rect in
+      NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8).addClip()
+      self.thumbnail.draw(
+        in: rect,
+        from: .zero,
+        operation: .sourceOver,
+        fraction: 0.86
+      )
+      return true
+    }
 
     let mouseLocation = convert(event.locationInWindow, from: nil)
     dragItem.setDraggingFrame(
@@ -208,5 +209,9 @@ final class QuickAccessPinDragHandleNSView: NSView, NSDraggingSource {
     }
     self.activeDragFileURL = nil
     shouldRetainActiveDragFile = false
+  }
+
+  static func aspectPreservingDragSize(for sourceSize: NSSize, maxDimension: CGFloat) -> NSSize {
+    QuickAccessDragMonitorView.aspectPreservingDragSize(for: sourceSize, maxDimension: maxDimension)
   }
 }

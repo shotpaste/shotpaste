@@ -523,6 +523,8 @@ final class PermissionAuthorizationAssistantController: NSObject, ObservableObje
       contentRect: NSRect(origin: .zero, size: size)
     )
     panel.title = L10n.PreferencesPermissions.authorizationGuideTitle
+    panel.appearance = ThemeManager.shared.nsAppearance
+    panel.backgroundColor = ShotPastePalette.nsWindow
     panel.delegate = self
     panel.contentMinSize = size
     panel.contentMaxSize = size
@@ -747,22 +749,29 @@ private final class PermissionSettingsHighlightPanel: NSPanel {
 private struct PermissionSettingsHighlightView: View {
   let target: PermissionAuthorizationSettingsTarget
   @State private var isPulsing = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    RoundedRectangle(cornerRadius: 16)
-      .stroke(Color.accentColor, lineWidth: isPulsing ? 6 : 3)
-      .background(Color.accentColor.opacity(isPulsing ? 0.09 : 0.035))
+    let shape = RoundedRectangle(cornerRadius: Size.radiusXl, style: .continuous)
+    shape
+      .fill(ShotPastePalette.action.opacity(isPulsing ? 0.10 : 0.04))
+      .overlay(
+        shape
+          .strokeBorder(ShotPastePalette.action, lineWidth: isPulsing ? 4.5 : 2.5)
+      )
       .overlay(alignment: .top) {
         Label(highlightText, systemImage: target.supportsDragging ? "hand.draw.fill" : "cursorarrow.click.2")
-          .font(.system(size: 14, weight: .semibold))
+          .font(ShotPasteTypography.subheadline)
           .foregroundStyle(.white)
           .padding(.horizontal, 14)
-          .padding(.vertical, 8)
-          .background(Color.accentColor, in: Capsule())
-          .offset(y: -18)
+          .padding(.vertical, 6)
+          .background(ShotPastePalette.action, in: Capsule())
+          .shotPasteFloatingShadow(radius: 6, y: 2)
+          .padding(.top, 10)
       }
       .padding(8)
       .onAppear {
+        guard !reduceMotion else { return }
         withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
           isPulsing = true
         }
@@ -781,6 +790,9 @@ struct PermissionDraggableAppIcon: View {
   var onDragBegan: () -> Void = {}
   var onDragEnded: () -> Void = {}
 
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   private var appIcon: NSImage {
     NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
   }
@@ -793,19 +805,38 @@ struct PermissionDraggableAppIcon: View {
     )
     .frame(width: size, height: size)
     .padding(10)
-    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+    .background(
+      (isHovering ? ShotPastePalette.accentSubtle : ShotPastePalette.surfaceSubtle),
+      in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+    )
     .overlay {
-      RoundedRectangle(cornerRadius: Size.radiusLg)
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
         .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        .foregroundStyle(Color.accentColor.opacity(0.6))
+        .foregroundStyle(isHovering ? ShotPastePalette.action : ShotPastePalette.accent.opacity(0.6))
     }
     .overlay(alignment: .bottomTrailing) {
       Image(systemName: "hand.draw.fill")
-        .font(.system(size: 12, weight: .semibold))
+        .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(.white)
         .padding(5)
-        .background(Color.accentColor, in: Circle())
-        .offset(x: 5, y: 5)
+        .background(ShotPastePalette.action, in: Circle())
+        .padding(4)
+    }
+    .scaleEffect(isHovering && !reduceMotion ? 1.03 : 1.0)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .onHover { hovering in
+      isHovering = hovering
+      if hovering {
+        NSCursor.openHand.push()
+      } else {
+        NSCursor.pop()
+      }
+    }
+    .onDisappear {
+      if isHovering {
+        isHovering = false
+        NSCursor.pop()
+      }
     }
     .help(L10n.PreferencesPermissions.dragAppTitle)
     .accessibilityLabel(L10n.PreferencesPermissions.dragAppTitle)
@@ -882,39 +913,53 @@ private final class PermissionAppIconDragSourceView: NSImageView, NSDraggingSour
 
 private struct PermissionAuthorizationAssistantView: View {
   @ObservedObject var controller: PermissionAuthorizationAssistantController
+  @ObservedObject private var themeManager = ThemeManager.shared
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.md) {
-      header
+    VStack(spacing: 0) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+          header
 
-      if controller.didCompleteGuide {
-        completionCard
-      } else if let target = controller.currentTarget {
-        currentStepCard(target)
+          if controller.didCompleteGuide {
+            completionCard
+          } else if let target = controller.currentTarget {
+            currentStepCard(target)
+          }
+
+          VStack(spacing: 6) {
+            permissionStatusRow(
+              icon: "rectangle.inset.filled.and.person.filled",
+              title: L10n.Permission.screenRecording,
+              state: controller.screenRecordingGranted ? .granted : .notGranted,
+              target: .screenRecording
+            )
+            permissionStatusRow(
+              icon: "hand.raised.fill",
+              title: L10n.Permission.accessibility,
+              state: controller.accessibilityGranted ? .granted : .notGranted,
+              target: .accessibility
+            )
+            permissionStatusRow(
+              icon: "mic.fill",
+              title: L10n.Permission.microphone,
+              state: microphoneState,
+              target: .microphone
+            )
+          }
+          .padding(8)
+          .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
+          .overlay {
+            RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+              .strokeBorder(ShotPastePalette.border, lineWidth: 1)
+          }
+        }
+        .padding(20)
       }
 
-      VStack(spacing: Spacing.xs) {
-        permissionStatusRow(
-          icon: "rectangle.inset.filled.and.person.filled",
-          title: L10n.Permission.screenRecording,
-          state: controller.screenRecordingGranted ? .granted : .notGranted,
-          target: .screenRecording
-        )
-        permissionStatusRow(
-          icon: "hand.raised.fill",
-          title: L10n.Permission.accessibility,
-          state: controller.accessibilityGranted ? .granted : .notGranted,
-          target: .accessibility
-        )
-        permissionStatusRow(
-          icon: "mic.fill",
-          title: L10n.Permission.microphone,
-          state: microphoneState,
-          target: .microphone
-        )
-      }
-
-      Spacer(minLength: 0)
+      Rectangle()
+        .fill(ShotPastePalette.divider)
+        .frame(height: 1)
 
       HStack(spacing: Spacing.sm) {
         if let target = controller.currentTarget {
@@ -933,6 +978,7 @@ private struct PermissionAuthorizationAssistantView: View {
               }
             }
             .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(controller.isRequestingMicrophone)
           }
 
@@ -945,6 +991,8 @@ private struct PermissionAuthorizationAssistantView: View {
             )
           }
           .buttonStyle(.borderedProminent)
+          .controlSize(.small)
+          .keyboardShortcut(.defaultAction)
           .disabled(controller.isRequestingMicrophone)
         }
 
@@ -954,11 +1002,19 @@ private struct PermissionAuthorizationAssistantView: View {
           controller.close()
         }
         .buttonStyle(.bordered)
+        .controlSize(.small)
+        .keyboardShortcut(.cancelAction)
       }
+      .padding(.horizontal, 18)
+      .padding(.vertical, 12)
+      .background(ShotPastePalette.chrome)
     }
-    .padding(Spacing.lg)
+    .font(ShotPasteTypography.body)
+    .foregroundStyle(ShotPastePalette.text)
+    .tint(ShotPastePalette.action)
     .frame(width: 460, height: 540)
-    .background(Color(nsColor: .windowBackgroundColor))
+    .background(ShotPastePalette.window)
+    .preferredColorScheme(themeManager.systemAppearance)
     .onAppear { controller.refreshPermissionStates() }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       controller.refreshPermissionStates()
@@ -966,58 +1022,50 @@ private struct PermissionAuthorizationAssistantView: View {
   }
 
   private var header: some View {
-    HStack(alignment: .top, spacing: Spacing.md) {
+    HStack(alignment: .top, spacing: 12) {
       Image(systemName: controller.didCompleteGuide ? "checkmark.shield.fill" : "lock.shield.fill")
-        .font(.system(size: 28, weight: .semibold))
-        .foregroundStyle(controller.didCompleteGuide ? Color.green : Color.accentColor)
-        .frame(width: 48, height: 48)
+        .font(.system(size: 22, weight: .semibold))
+        .foregroundStyle(controller.didCompleteGuide ? ShotPastePalette.success : ShotPastePalette.accent)
+        .frame(width: 42, height: 42)
         .background(
-          (controller.didCompleteGuide ? Color.green : Color.accentColor).opacity(0.1),
-          in: RoundedRectangle(cornerRadius: Size.radiusLg)
+          controller.didCompleteGuide ? ShotPastePalette.successSubtle : ShotPastePalette.accentSubtle,
+          in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
         )
 
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(L10n.PreferencesPermissions.authorizationGuideTitle)
-          .font(.title3.weight(.semibold))
-        Text(L10n.PreferencesPermissions.authorizationGuideDescription)
-          .font(.callout)
-          .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+      Text(L10n.PreferencesPermissions.authorizationGuideDescription)
+        .font(ShotPasteTypography.body)
+        .foregroundStyle(ShotPastePalette.secondaryText)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
   private var completionCard: some View {
-    Label(L10n.PreferencesPermissions.authorizationComplete, systemImage: "checkmark.circle.fill")
-      .font(.body.weight(.semibold))
-      .foregroundStyle(Color.green)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(Spacing.md)
-      .background(Color.green.opacity(0.09), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+    ShotPasteCalloutBanner(tone: .success, message: L10n.PreferencesPermissions.authorizationComplete)
   }
 
   private func currentStepCard(_ target: PermissionAuthorizationSettingsTarget) -> some View {
-    HStack(spacing: Spacing.lg) {
+    HStack(spacing: Spacing.md) {
       if target.supportsDragging {
         PermissionDraggableAppIcon(
-          size: 76,
+          size: 72,
           onDragBegan: controller.permissionIconDragBegan,
           onDragEnded: controller.permissionIconDragEnded
         )
       } else {
         Image(systemName: "mic.badge.plus")
-          .font(.system(size: 38, weight: .semibold))
-          .foregroundStyle(Color.accentColor)
-          .frame(width: 96, height: 96)
-          .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+          .font(.system(size: 34, weight: .semibold))
+          .foregroundStyle(ShotPastePalette.accent)
+          .frame(width: 88, height: 88)
+          .background(ShotPastePalette.accentSubtle, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
       }
 
-      VStack(alignment: .leading, spacing: Spacing.sm) {
+      VStack(alignment: .leading, spacing: 6) {
         Text(stepTitle(for: target))
-          .font(.body.weight(.semibold))
+          .font(ShotPasteTypography.headline)
+          .foregroundStyle(ShotPastePalette.text)
         Text(instruction(for: target))
-          .font(.callout)
-          .foregroundStyle(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
 
         if controller.didFailCurrentDetection {
@@ -1025,24 +1073,24 @@ private struct PermissionAuthorizationAssistantView: View {
             L10n.PreferencesPermissions.authorizationNotDetected,
             systemImage: "exclamationmark.circle"
           )
-          .font(.caption.weight(.medium))
-          .foregroundStyle(Color.orange)
+          .font(ShotPasteTypography.subheadline)
+          .foregroundStyle(ShotPastePalette.warning)
         } else if controller.requiresManualSettingsOpen {
           Label(
             L10n.PreferencesPermissions.authorizationOpenFailed,
             systemImage: "exclamationmark.triangle"
           )
-          .font(.caption.weight(.medium))
-          .foregroundStyle(Color.orange)
+          .font(ShotPasteTypography.subheadline)
+          .foregroundStyle(ShotPastePalette.warning)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(Spacing.md)
-    .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+    .padding(14)
+    .background(ShotPastePalette.accentSubtle, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: Size.radiusLg)
-        .stroke(Color.accentColor.opacity(0.3), lineWidth: 1.5)
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+        .strokeBorder(ShotPastePalette.accent.opacity(0.35), lineWidth: 1.5)
     }
   }
 
@@ -1052,12 +1100,19 @@ private struct PermissionAuthorizationAssistantView: View {
     state: PermissionAssistantVisualState,
     target: PermissionAuthorizationSettingsTarget
   ) -> some View {
-    HStack(spacing: Spacing.sm) {
+    let isCurrent = controller.currentTarget == target && !controller.didCompleteGuide
+    return HStack(spacing: Spacing.sm) {
       Image(systemName: icon)
-        .foregroundStyle(state.tint)
-        .frame(width: 22)
+        .font(.system(size: 13.5, weight: .semibold))
+        .foregroundStyle(isCurrent ? ShotPastePalette.accent : state.tint)
+        .frame(width: 24, height: 24)
+        .background(
+          (isCurrent ? ShotPastePalette.accent : state.tint).opacity(0.12),
+          in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+        )
       Text(title)
-        .font(.callout.weight(.medium))
+        .font(isCurrent ? ShotPasteTypography.selected : ShotPasteTypography.label)
+        .foregroundStyle(ShotPastePalette.text)
       Spacer()
       StatusBadge(label: state.label, systemImage: state.icon, tint: state.tint)
       if !state.isGranted, controller.authorizationAction(for: target) != .none {
@@ -1071,15 +1126,18 @@ private struct PermissionAuthorizationAssistantView: View {
             Image(systemName: authorizationActionIcon(for: target))
           }
         }
-        .buttonStyle(.link)
-        .controlSize(.small)
+        .buttonStyle(ShotPasteIconButtonStyle(size: 24, cornerRadius: Size.radiusSm))
         .disabled(controller.isRequestingMicrophone)
         .help(authorizationActionTitle(for: target))
         .accessibilityLabel(authorizationActionTitle(for: target))
       }
     }
-    .padding(.horizontal, Spacing.sm)
-    .padding(.vertical, Spacing.xs)
+    .padding(.horizontal, 10)
+    .padding(.vertical, 6)
+    .background(
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .fill(isCurrent ? ShotPastePalette.selected.opacity(0.65) : Color.clear)
+    )
   }
 
   private var microphoneState: PermissionAssistantVisualState {

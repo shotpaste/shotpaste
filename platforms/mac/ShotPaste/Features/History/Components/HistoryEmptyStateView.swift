@@ -8,33 +8,53 @@
 import SwiftUI
 
 struct HistoryEmptyStateView: View {
-  @Environment(\.colorScheme) private var colorScheme
-
   let filter: CaptureHistoryCategory?
   let hasSearch: Bool
+  var onClearSearch: (() -> Void)? = nil
 
   var body: some View {
-    VStack(spacing: 16) {
-      Image(systemName: iconName)
-        .font(.system(size: 48))
-        .foregroundColor(.secondary.opacity(0.5))
+    VStack(spacing: 14) {
+      ZStack {
+        Circle()
+          .fill(ShotPastePalette.surfaceSubtle)
+          .frame(width: 64, height: 64)
+          .overlay(
+            Circle()
+              .strokeBorder(ShotPastePalette.border, lineWidth: 1)
+          )
 
-      Text(title)
-        .font(.title3)
-        .fontWeight(.semibold)
+        Image(systemName: iconName)
+          .font(.system(size: 26, weight: .medium))
+          .foregroundStyle(ShotPastePalette.secondaryText)
+      }
 
-      Text(subtitle)
-        .font(.body)
-        .foregroundColor(.secondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: 300)
+      VStack(spacing: 6) {
+        Text(title)
+          .font(ShotPasteTypography.headline)
+          .foregroundStyle(ShotPastePalette.text)
+
+        Text(subtitle)
+          .font(ShotPasteTypography.body)
+          .foregroundStyle(ShotPastePalette.secondaryText)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: 320)
+      }
+
+      if hasSearch, let onClearSearch {
+        Button(action: onClearSearch) {
+          Label(L10n.PreferencesHistory.clearSelection, systemImage: "xmark.circle")
+            .font(ShotPasteTypography.subheadline)
+        }
+        .buttonStyle(ShotPastePillButtonStyle(cornerRadius: 999, horizontalPadding: 14, minHeight: 30))
+        .padding(.top, 2)
+      }
     }
-    .padding(.horizontal, 30)
-    .padding(.vertical, 26)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .padding(.horizontal, 34)
+    .padding(.vertical, 28)
+    .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusXl, style: .continuous))
     .overlay(
-      RoundedRectangle(cornerRadius: 24, style: .continuous)
-        .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1)
+      RoundedRectangle(cornerRadius: Size.radiusXl, style: .continuous)
+        .strokeBorder(ShotPastePalette.border, lineWidth: 1)
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }

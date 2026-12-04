@@ -76,12 +76,15 @@ final class OCRLinkPromptManager {
       height: size.height
     )
 
-    let newPanel = NSPanel(
+    let newPanel = OCRLinkPromptPanel(
       contentRect: frame,
       styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
+    newPanel.onEscapeRequested = { [weak self] in
+      self?.dismiss(presentationID: presentationID)
+    }
     newPanel.level = .statusBar
     newPanel.isOpaque = false
     newPanel.backgroundColor = .clear
@@ -89,15 +92,19 @@ final class OCRLinkPromptManager {
     newPanel.isMovable = true
     newPanel.isMovableByWindowBackground = true
     newPanel.becomesKeyOnlyIfNeeded = true
+    newPanel.appearance = ThemeManager.shared.nsAppearance
     newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
     newPanel.contentView = hostingView
-    newPanel.alphaValue = 0
+    let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    newPanel.alphaValue = reduceMotion ? 1 : 0
     newPanel.orderFrontRegardless()
     panel = newPanel
 
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = 0.16
-      newPanel.animator().alphaValue = 1
+    if !reduceMotion {
+      NSAnimationContext.runAnimationGroup { context in
+        context.duration = 0.16
+        newPanel.animator().alphaValue = 1
+      }
     }
 
     scheduleAutoDismiss(presentationID: presentationID)
@@ -138,11 +145,17 @@ final class OCRLinkPromptManager {
 
     guard let panel else { return }
     self.panel = nil
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      panel.orderOut(nil)
+      return
+    }
     NSAnimationContext.runAnimationGroup { context in
       context.duration = 0.16
       panel.animator().alphaValue = 0
     } completionHandler: {
-      panel.orderOut(nil)
+      MainActor.assumeIsolated {
+        panel.orderOut(nil)
+      }
     }
   }
 
@@ -155,6 +168,18 @@ final class OCRLinkPromptManager {
   }
 }
 
+private final class OCRLinkPromptPanel: NSPanel {
+  var onEscapeRequested: (() -> Void)?
+
+  override func keyDown(with event: NSEvent) {
+    if event.keyCode == 53 {
+      onEscapeRequested?()
+      return
+    }
+    super.keyDown(with: event)
+  }
+}
+
 // MARK: - View
 
 private struct OCRLinkPromptView: View {
@@ -164,14 +189,15 @@ private struct OCRLinkPromptView: View {
   let onClose: () -> Void
   let onHoverChange: (Bool) -> Void
 
+  @ObservedObject private var themeManager = ThemeManager.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var appeared = false
-  @State private var isHoveringClose = false
 
   var body: some View {
     VStack(alignment: .center, spacing: 6) {
       // Drag Handle Pill
       Capsule()
-        .fill(Color.primary.opacity(0.18))
+        .fill(ShotPastePalette.secondaryText.opacity(0.32))
         .frame(width: 28, height: 3.5)
 
       VStack(alignment: .leading, spacing: 10) {
@@ -181,35 +207,25 @@ private struct OCRLinkPromptView: View {
           // Icon Badge
           ZStack {
             Circle()
-              .fill(
-                LinearGradient(
-                  colors: [Color.blue.opacity(0.2), Color.cyan.opacity(0.15)],
-                  startPoint: .topLeading,
-                  endPoint: .bottomTrailing
-                )
-              )
+              .fill(ShotPastePalette.accentSubtle)
             Image(systemName: "link")
               .font(.system(size: 13, weight: .bold))
-              .foregroundStyle(
-                LinearGradient(
-                  colors: [Color.blue, Color.cyan],
-                  startPoint: .topLeading,
-                  endPoint: .bottomTrailing
-                )
-              )
+              .foregroundStyle(ShotPastePalette.accent)
           }
           .frame(width: 28, height: 28)
 
-          // Title & Subtitle
-          VStack(alignment: .leading, spacing: 1) {
+          // Title & optional Subtitle
+          VStack(alignment: .leading, spacing: 2) {
             Text(title)
-              .font(.system(size: 13, weight: .semibold))
-              .foregroundColor(.primary)
+              .font(ShotPasteTypography.headline)
+              .foregroundStyle(ShotPastePalette.text)
 
-            Text(subtitle)
-              .font(.system(size: 11, weight: .regular))
-              .foregroundColor(.secondary)
-              .lineLimit(1)
+            if links.count > 1 {
+              Text(L10n.PreferencesCapture.ocrLinkDetectionDescription)
+                .font(ShotPasteTypography.caption)
+                .foregroundStyle(ShotPastePalette.secondaryText)
+                .lineLimit(1)
+            }
           }
 
           Spacer(minLength: 6)
@@ -219,47 +235,34 @@ private struct OCRLinkPromptView: View {
             Button(action: onOpenAll) {
               HStack(spacing: 4) {
                 Text(L10n.OCR.openAllLinks)
-                  .font(.system(size: 11, weight: .medium))
+                  .font(ShotPasteTypography.caption)
+                  .fontWeight(.semibold)
                 Image(systemName: "arrow.up.right")
                   .font(.system(size: 9, weight: .bold))
               }
-              .foregroundStyle(Color.accentColor)
-              .padding(.horizontal, 8)
-              .padding(.vertical, 4)
-              .background(
-                Capsule()
-                  .fill(Color.accentColor.opacity(0.12))
-              )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: 999, horizontalPadding: 9, minHeight: 24))
             .help(L10n.OCR.openAllLinks)
           }
 
           // Close button
           Button(action: onClose) {
             Image(systemName: "xmark")
-              .font(.system(size: 10, weight: .bold))
-              .foregroundColor(isHoveringClose ? .primary : .secondary)
-              .frame(width: 20, height: 20)
-              .background(
-                Circle()
-                  .fill(isHoveringClose ? Color.primary.opacity(0.1) : Color.clear)
-              )
-              .contentShape(Circle())
+              .font(.system(size: 10.5, weight: .bold))
           }
-          .buttonStyle(.plain)
-          .onHover { hovering in
-            isHoveringClose = hovering
-          }
+          .buttonStyle(ShotPasteIconButtonStyle(size: 24, cornerRadius: 12))
           .accessibilityLabel(L10n.Common.close)
         }
 
         // MARK: - Link Rows
 
-        VStack(spacing: 6) {
-          ForEach(links, id: \.absoluteString) { link in
-            OCRLinkRowCard(link: link, onOpen: { onOpen(link) })
+        if links.count > 4 {
+          ScrollView {
+            linkList
           }
+          .frame(maxHeight: 220)
+        } else {
+          linkList
         }
       }
     }
@@ -267,19 +270,28 @@ private struct OCRLinkPromptView: View {
     .padding(.top, 8)
     .padding(.bottom, 12)
     .frame(width: OCRLinkPromptManager.panelWidth, alignment: .leading)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
-    )
-    .scaleEffect(appeared ? 1.0 : 0.96)
+    .background(ShotPastePanelBackground(cornerRadius: Size.radiusLg))
+    .scaleEffect(reduceMotion || appeared ? 1.0 : 0.96)
     .opacity(appeared ? 1.0 : 0.0)
+    .preferredColorScheme(themeManager.systemAppearance)
     .onAppear {
-      withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+      if reduceMotion {
         appeared = true
+      } else {
+        withAnimation(ShotPasteMotion.snappySpring) {
+          appeared = true
+        }
       }
     }
     .onHover(perform: onHoverChange)
+  }
+
+  private var linkList: some View {
+    VStack(spacing: 6) {
+      ForEach(links, id: \.absoluteString) { link in
+        OCRLinkRowCard(link: link, onOpen: { onOpen(link) })
+      }
+    }
   }
 
   private var title: String {
@@ -287,19 +299,13 @@ private struct OCRLinkPromptView: View {
       ? L10n.OCR.linkDetectedTitle
       : L10n.OCR.linksDetectedTitle(links.count)
   }
-
-  private var subtitle: String {
-    if links.count == 1, let first = links.first {
-      return OCRLinkDetector.displayString(for: first)
-    }
-    return L10n.PreferencesCapture.ocrLinkDetectionDescription
-  }
 }
 
 private struct OCRLinkRowCard: View {
   let link: URL
   let onOpen: () -> Void
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isHoveringRow = false
   @State private var isHoveringCopy = false
   @State private var isHoveringOpen = false
@@ -308,12 +314,12 @@ private struct OCRLinkRowCard: View {
   var body: some View {
     HStack(spacing: 8) {
       Image(systemName: "globe")
-        .font(.system(size: 11, weight: .medium))
-        .foregroundStyle(isHoveringRow ? Color.accentColor : Color.secondary)
+        .font(.system(size: 11.5, weight: .medium))
+        .foregroundStyle(isHoveringRow ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
 
       Text(OCRLinkDetector.displayString(for: link))
-        .font(.system(size: 12, weight: .medium))
-        .foregroundColor(.primary)
+        .font(ShotPasteTypography.subheadline)
+        .foregroundStyle(ShotPastePalette.text)
         .lineLimit(1)
         .truncationMode(.middle)
 
@@ -324,7 +330,7 @@ private struct OCRLinkRowCard: View {
         Button {
           NSPasteboard.general.clearContents()
           NSPasteboard.general.setString(link.absoluteString, forType: .string)
-          withAnimation(.easeInOut(duration: 0.15)) {
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
             isCopied = true
           }
           AppToastManager.shared.show(
@@ -337,19 +343,19 @@ private struct OCRLinkRowCard: View {
           Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             await MainActor.run {
-              withAnimation(.easeInOut(duration: 0.15)) {
+              withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
                 isCopied = false
               }
             }
           }
         } label: {
           Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(isCopied ? .green : (isHoveringCopy ? .primary : .secondary))
-            .frame(width: 22, height: 22)
+            .font(.system(size: 10.5, weight: .semibold))
+            .foregroundStyle(isCopied ? ShotPastePalette.success : (isHoveringCopy ? ShotPastePalette.text : ShotPastePalette.secondaryText))
+            .frame(width: 24, height: 24)
             .background(
-              RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(isHoveringCopy ? Color.primary.opacity(0.1) : Color.clear)
+              RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(isHoveringCopy ? ShotPastePalette.hover : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -358,21 +364,23 @@ private struct OCRLinkRowCard: View {
           isHoveringCopy = hovering
         }
         .help(L10n.OCR.copyLink)
+        .accessibilityLabel(L10n.OCR.copyLink)
 
         // Open Button
         Button(action: onOpen) {
           HStack(spacing: 3) {
             Text(L10n.Common.open)
-              .font(.system(size: 11, weight: .medium))
+              .font(ShotPasteTypography.caption)
+              .fontWeight(.semibold)
             Image(systemName: "arrow.up.right")
               .font(.system(size: 9, weight: .bold))
           }
-          .foregroundColor(isHoveringOpen ? .white : Color.primary.opacity(0.85))
-          .padding(.horizontal, 7)
-          .padding(.vertical, 3.5)
+          .foregroundStyle(isHoveringOpen ? .white : ShotPastePalette.text)
+          .padding(.horizontal, 8)
+          .padding(.vertical, 4)
           .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-              .fill(isHoveringOpen ? Color.accentColor : Color.primary.opacity(0.08))
+              .fill(isHoveringOpen ? ShotPastePalette.action : ShotPastePalette.hover)
           )
           .contentShape(Rectangle())
         }
@@ -384,18 +392,21 @@ private struct OCRLinkRowCard: View {
       }
     }
     .padding(.horizontal, 10)
-    .padding(.vertical, 6)
+    .padding(.vertical, 7)
     .background(
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .fill(isHoveringRow ? Color.primary.opacity(0.06) : Color.primary.opacity(0.03))
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .fill(isHoveringRow ? ShotPastePalette.hover : ShotPastePalette.card)
     )
     .overlay(
-      RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .strokeBorder(isHoveringRow ? Color.accentColor.opacity(0.25) : Color.clear, lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .strokeBorder(isHoveringRow ? ShotPastePalette.accent.opacity(0.45) : ShotPastePalette.border, lineWidth: 1)
     )
-    .contentShape(Rectangle())
+    .contentShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+    .onTapGesture {
+      onOpen()
+    }
     .onHover { hovering in
-      withAnimation(.easeInOut(duration: 0.12)) {
+      withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
         isHoveringRow = hovering
       }
     }

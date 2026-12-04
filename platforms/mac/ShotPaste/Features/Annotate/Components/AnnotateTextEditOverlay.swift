@@ -50,12 +50,27 @@ struct TextEditOverlay: View {
           height: fieldHeight,
           alignment: .topLeading
         )
+        .overlay(
+          RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .strokeBorder(
+              ShotPastePalette.accent.opacity(0.85),
+              style: StrokeStyle(lineWidth: 1.25, dash: [4, 3])
+            )
+            .padding(-2)
+            .allowsHitTesting(false)
+        )
         .position(
           x: displayBounds.minX + fieldWidth / 2,
           y: displayBounds.minY + fieldHeight / 2
         )
         .onAppear {
           editingText = currentText
+        }
+        .onChange(of: state.editingTextAnnotationId) { newId in
+          guard let newId,
+                let nextAnnotation = state.annotations.first(where: { $0.id == newId }),
+                case .text(let nextText) = nextAnnotation.type else { return }
+          editingText = nextText
         }
         .onChange(of: editingText) { newValue in
           // Live-update annotation text and bounds
@@ -152,6 +167,7 @@ private struct InlineAnnotationTextEditor: NSViewRepresentable {
     textView.textContainer?.lineBreakMode = .byWordWrapping
     textView.font = font
     textView.textColor = textColor
+    textView.insertionPointColor = textColor
     context.coordinator.focusedEditingId = editingId
     textView.requestInitialFocus()
 
@@ -178,6 +194,7 @@ private struct InlineAnnotationTextEditor: NSViewRepresentable {
     }
     if textView.textColor != textColor {
       textView.textColor = textColor
+      textView.insertionPointColor = textColor
     }
     if context.coordinator.focusedEditingId != editingId {
       context.coordinator.focusedEditingId = editingId

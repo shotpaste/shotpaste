@@ -16,11 +16,13 @@ struct QuickAccessProgressView: View {
   private let ringSize: CGFloat = 40
   private let lineWidth: CGFloat = 3
 
+  @State private var checkmarkProgress: CGFloat = 0
+
   var body: some View {
     ZStack {
-      // Dimming background
-      RoundedRectangle(cornerRadius: 16)
-        .fill(Color.black.opacity(0.5))
+      // Dimming background matching card corner radius
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+        .fill(Color.black.opacity(0.54))
 
       // Progress indicator
       progressContent
@@ -107,7 +109,7 @@ struct QuickAccessProgressView: View {
 
       // Percentage text centered
       Text("\(Int(min(max(progress, 0), 1) * 100))%")
-        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+        .font(ShotPasteTypography.monoSmall)
         .foregroundColor(.white)
     }
   }
@@ -117,17 +119,23 @@ struct QuickAccessProgressView: View {
   private var successCheckmark: some View {
     ZStack {
       Circle()
-        .fill(Color.green)
+        .fill(ShotPastePalette.success)
         .frame(width: ringSize, height: ringSize)
 
       if reduceMotion {
         Image(systemName: "checkmark")
-          .font(.system(size: 20, weight: .bold))
+          .font(.system(size: 18, weight: .bold))
           .foregroundColor(.white)
       } else {
-        AnimatedCheckmark()
+        AnimatedCheckmark(progress: checkmarkProgress)
           .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-          .frame(width: 20, height: 20)
+          .frame(width: 18, height: 18)
+          .onAppear {
+            checkmarkProgress = 0
+            withAnimation(.easeOut(duration: 0.24)) {
+              checkmarkProgress = 1
+            }
+          }
       }
     }
     .transition(.scale.combined(with: .opacity))
@@ -138,7 +146,7 @@ struct QuickAccessProgressView: View {
   private var failureIcon: some View {
     ZStack {
       Circle()
-        .fill(Color.red)
+        .fill(ShotPastePalette.danger)
         .frame(width: ringSize, height: ringSize)
 
       Image(systemName: "xmark")

@@ -641,7 +641,7 @@ private struct InlineAreaAnnotateRootView: View {
 
     return ZStack {
       if zoomLevel < 0.999 {
-        Color(nsColor: .windowBackgroundColor)
+        ShotPastePalette.window
       }
 
       ZStack {
@@ -833,6 +833,11 @@ private struct InlineAreaAnnotateRootView: View {
       )
       .frame(width: placement.propertiesWidth, height: InlineAreaLayout.propertiesHeight)
       .opacity(session.state.showsQuickPropertiesBar ? 1 : 0)
+      .scaleEffect(session.state.showsQuickPropertiesBar ? 1 : 0.98)
+      .animation(
+        ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion),
+        value: session.state.showsQuickPropertiesBar
+      )
       .allowsHitTesting(session.state.showsQuickPropertiesBar)
       .position(placement.propertiesCenter)
 
@@ -935,7 +940,7 @@ private struct InlineAreaAnnotateRootView: View {
       containerSize.width - display.controlInsets.leading - display.controlInsets.trailing
         - InlineAreaLayout.screenPadding * 2
     )
-    let width = min(900, availableWidth)
+    let width = min(1040, availableWidth)
     let minimumCenterX = display.controlInsets.leading + InlineAreaLayout.screenPadding + width / 2
     let maximumCenterX =
       containerSize.width - display.controlInsets.trailing
@@ -1177,24 +1182,24 @@ private struct InlineAreaAnnotateRootView: View {
     controlSide: InlineAreaVerticalSide?
   ) -> some View {
     let text = "\(Int(rect.width.rounded())) × \(Int(rect.height.rounded()))"
-    let labelSize = CGSize(
-      width: max(82, CGFloat(text.count) * 8 + 20),
-      height: InlineAreaLayout.selectionSizeLabelHeight
-    )
+    let estimatedWidth = max(84, CGFloat(text.count) * 7.6 + 22)
     let y = InlineAreaLayout.selectionSizeLabelCenterY(
       for: rect,
       controlTopInset: display.controlInsets.top,
       controlSide: controlSide
     )
     let x = min(
-      max(rect.minX + labelSize.width / 2, labelSize.width / 2 + 8),
-      containerSize.width - labelSize.width / 2 - 8
+      max(rect.minX + estimatedWidth / 2, estimatedWidth / 2 + 8),
+      containerSize.width - estimatedWidth / 2 - 8
     )
     return Text(verbatim: text)
-      .font(.system(size: 12, weight: .semibold, design: .monospaced))
+      .font(ShotPasteTypography.mono)
+      .monospacedDigit()
       .foregroundStyle(ShotPastePalette.text)
-      .frame(width: labelSize.width, height: labelSize.height)
+      .padding(.horizontal, 10)
+      .frame(minWidth: 80, minHeight: InlineAreaLayout.selectionSizeLabelHeight, maxHeight: InlineAreaLayout.selectionSizeLabelHeight)
       .background(OneShotSizeLabelBackground())
+      .fixedSize()
       .position(x: x, y: y)
       .allowsHitTesting(false)
       .accessibilityIdentifier("oneshot-selection-size")
@@ -1240,7 +1245,7 @@ private struct InlineAreaAnnotateRootView: View {
   @ViewBuilder
   private func resizeHandles(rect: CGRect, desktopRect: CGRect) -> some View {
     let visualOutset = InlineAreaResizeHandleChrome.visualOutset
-    InlineAreaResizeHandlesOverlay()
+    InlineAreaResizeHandlesOverlay(highlightedHandle: activeResizeHandle ?? hoveredResizeHandle)
       .frame(
         width: rect.width + visualOutset * 2,
         height: rect.height + visualOutset * 2
@@ -1447,9 +1452,8 @@ private struct InlineAreaOverlayPromptCard: View {
         action(.cancel)
       }
       .buttonStyle(.bordered)
-      .tint(palette.neutralButtonTint)
 
-      Spacer()
+      Spacer(minLength: 8)
 
       switch prompt {
       case .unsavedChanges:
@@ -1457,39 +1461,36 @@ private struct InlineAreaOverlayPromptCard: View {
           action(.secondary)
         }
         .buttonStyle(.bordered)
-        .tint(.red)
 
         Button(L10n.Common.save) {
           action(.primary)
         }
         .buttonStyle(.borderedProminent)
-        .tint(.accentColor)
+        .tint(ShotPastePalette.action)
 
       case .saveLocationRecovery:
         Button(L10n.FileAccess.chooseFolderPrompt) {
           action(.primary)
         }
         .buttonStyle(.borderedProminent)
-        .tint(.accentColor)
+        .tint(ShotPastePalette.action)
 
       case .saveFailure:
         Button(L10n.Common.copy) {
           action(.tertiary)
         }
         .buttonStyle(.bordered)
-        .tint(palette.neutralButtonTint)
 
         Button(L10n.FileAccess.chooseFolderPrompt) {
           action(.secondary)
         }
         .buttonStyle(.bordered)
-        .tint(palette.neutralButtonTint)
 
         Button(L10n.Common.save) {
           action(.primary)
         }
         .buttonStyle(.borderedProminent)
-        .tint(.accentColor)
+        .tint(ShotPastePalette.action)
       }
     }
     .controlSize(.regular)
@@ -1853,6 +1854,8 @@ private enum InlineAreaResizeHandleChrome {
 }
 
 private struct InlineAreaResizeHandlesOverlay: View {
+  let highlightedHandle: InlineAreaResizeHandle?
+
   var body: some View {
     Canvas { context, size in
       let visualOutset = InlineAreaResizeHandleChrome.visualOutset
@@ -1910,7 +1913,8 @@ private struct InlineAreaResizeHandlesOverlay: View {
     size: CGFloat,
     context: inout GraphicsContext
   ) {
-    let thickness = InlineAreaResizeHandleChrome.thickness
+    let isHighlighted = highlightedHandle == corner
+    let thickness = InlineAreaResizeHandleChrome.thickness + (isHighlighted ? 0.8 : 0)
     let outerOffset = max(0, size / 2 - InlineAreaResizeHandleChrome.cornerPathInset)
     let innerExtent = size / 2
     let armLength = outerOffset + innerExtent
@@ -1942,8 +1946,8 @@ private struct InlineAreaResizeHandlesOverlay: View {
       return
     }
 
-    drawHandleBar(horizontalRect, context: &context)
-    drawHandleBar(verticalRect, context: &context)
+    drawHandleBar(horizontalRect, isHighlighted: isHighlighted, context: &context)
+    drawHandleBar(verticalRect, isHighlighted: isHighlighted, context: &context)
   }
 
   private func drawEdgeHandles(
@@ -1951,7 +1955,6 @@ private struct InlineAreaResizeHandlesOverlay: View {
     cornerSize: CGFloat,
     context: inout GraphicsContext
   ) {
-    let thickness = InlineAreaResizeHandleChrome.thickness
     let minimumGap: CGFloat = 12
 
     if rect.width >= cornerSize * 2 + minimumGap {
@@ -1960,22 +1963,28 @@ private struct InlineAreaResizeHandlesOverlay: View {
         max(10, rect.width - cornerSize * 2 - 8)
       )
       let halfLength = length / 2
+      let topHighlighted = highlightedHandle == .top
+      let topThickness = InlineAreaResizeHandleChrome.thickness + (topHighlighted ? 0.8 : 0)
       drawHandleBar(
         CGRect(
           x: rect.midX - halfLength,
-          y: rect.minY - thickness / 2,
+          y: rect.minY - topThickness / 2,
           width: length,
-          height: thickness
+          height: topThickness
         ),
+        isHighlighted: topHighlighted,
         context: &context
       )
+      let bottomHighlighted = highlightedHandle == .bottom
+      let bottomThickness = InlineAreaResizeHandleChrome.thickness + (bottomHighlighted ? 0.8 : 0)
       drawHandleBar(
         CGRect(
           x: rect.midX - halfLength,
-          y: rect.maxY - thickness / 2,
+          y: rect.maxY - bottomThickness / 2,
           width: length,
-          height: thickness
+          height: bottomThickness
         ),
+        isHighlighted: bottomHighlighted,
         context: &context
       )
     }
@@ -1986,38 +1995,49 @@ private struct InlineAreaResizeHandlesOverlay: View {
         max(10, rect.height - cornerSize * 2 - 8)
       )
       let halfLength = length / 2
+      let leftHighlighted = highlightedHandle == .left
+      let leftThickness = InlineAreaResizeHandleChrome.thickness + (leftHighlighted ? 0.8 : 0)
       drawHandleBar(
         CGRect(
-          x: rect.minX - thickness / 2,
+          x: rect.minX - leftThickness / 2,
           y: rect.midY - halfLength,
-          width: thickness,
+          width: leftThickness,
           height: length
         ),
+        isHighlighted: leftHighlighted,
         context: &context
       )
+      let rightHighlighted = highlightedHandle == .right
+      let rightThickness = InlineAreaResizeHandleChrome.thickness + (rightHighlighted ? 0.8 : 0)
       drawHandleBar(
         CGRect(
-          x: rect.maxX - thickness / 2,
+          x: rect.maxX - rightThickness / 2,
           y: rect.midY - halfLength,
-          width: thickness,
+          width: rightThickness,
           height: length
         ),
+        isHighlighted: rightHighlighted,
         context: &context
       )
     }
   }
 
-  private func drawHandleBar(_ rect: CGRect, context: inout GraphicsContext) {
+  private func drawHandleBar(_ rect: CGRect, isHighlighted: Bool, context: inout GraphicsContext) {
+    let cornerRadius = min(rect.width, rect.height) / 2
     context.fill(
       Path(
-        rect.offsetBy(
+        roundedRect: rect.offsetBy(
           dx: 0,
           dy: InlineAreaResizeHandleChrome.shadowOffset
-        )
+        ),
+        cornerRadius: cornerRadius
       ),
-      with: .color(.black.opacity(0.5))
+      with: .color(.black.opacity(0.55))
     )
-    context.fill(Path(rect), with: .color(.white))
+    context.fill(
+      Path(roundedRect: rect, cornerRadius: cornerRadius),
+      with: .color(isHighlighted ? ShotPastePalette.accent : .white)
+    )
   }
 }
 
@@ -2381,8 +2401,7 @@ private extension View {
       .tint(ShotPastePalette.action)
       .background(ShotPastePanelBackground(cornerRadius: InlineAreaChrome.cornerRadius))
       .clipShape(RoundedRectangle(cornerRadius: InlineAreaChrome.cornerRadius, style: .continuous))
-      .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 5)
-      .shadow(color: Color.black.opacity(0.08), radius: 2, x: 0, y: 1)
+      .shotPasteFloatingShadow(radius: 14, y: 6)
   }
 }
 
@@ -2534,6 +2553,7 @@ private struct InlineAreaControlDeck<MoveGesture: Gesture>: View {
           icon: "xmark",
           tooltip: L10n.Common.withShortcut(L10n.Common.cancel, "Esc"),
           isEnabled: !session.isExporting,
+          isDestructive: true,
           accessibilityIdentifier: "oneshot-screenshot-cancel"
         ) {
           session.cancel()
@@ -2556,13 +2576,18 @@ private struct InlineAreaControlDeck<MoveGesture: Gesture>: View {
     .padding(.horizontal, InlineAreaToolbarMetrics.horizontalPadding)
     .padding(.vertical, InlineAreaToolbarMetrics.verticalPadding)
     .inlineAreaPanelChrome()
-    .animation(.easeOut(duration: 0.16), value: session.state.selectedTool)
+    .animation(
+      ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion),
+      value: session.state.selectedTool
+    )
     .accessibilityIdentifier("oneshot-screenshot-toolbar")
   }
 }
 
 private struct InlineAreaZoomControls: View {
   @ObservedObject var session: InlineAreaAnnotateSession
+  @State private var isZoomMenuHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: InlineAreaToolbarMetrics.groupSpacing) {
@@ -2598,11 +2623,20 @@ private struct InlineAreaZoomControls: View {
         }
       } label: {
         Text("\(session.state.currentDisplayedZoomPercent)%")
-          .font(.system(size: 11, weight: .semibold, design: .monospaced))
-          .frame(minWidth: 42)
+          .font(ShotPasteTypography.monoSmall)
+          .monospacedDigit()
+          .foregroundStyle(ShotPastePalette.text)
+          .frame(minWidth: 44, minHeight: InlineAreaChrome.controlSize)
+          .padding(.horizontal, 4)
       }
       .menuStyle(.borderlessButton)
       .fixedSize()
+      .background(
+        RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
+          .fill(isZoomMenuHovering ? ShotPastePalette.hover : Color.clear)
+      )
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isZoomMenuHovering)
+      .onHover { isZoomMenuHovering = $0 }
       .help(L10n.AnnotateUI.zoomLevel(session.state.currentDisplayedZoomPercent))
       .accessibilityLabel(L10n.AnnotateUI.zoomLevel(session.state.currentDisplayedZoomPercent))
 
@@ -2638,38 +2672,27 @@ private struct InlineAreaToolButton: View {
   let selectedTool: AnnotationToolType
   let action: () -> Void
 
-  @State private var isHovering = false
-
   var body: some View {
     Button(action: action) {
       InlineAreaToolGlyph(
         tool: tool,
         color: isSelected ? .white : ShotPastePalette.text
       )
-      .frame(width: InlineAreaChrome.controlSize, height: InlineAreaChrome.controlSize)
-      .background(buttonBackground)
-      .contentShape(
-        RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-      )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(
+      ShotPasteIconButtonStyle(
+        size: InlineAreaChrome.controlSize,
+        cornerRadius: InlineAreaChrome.controlCornerRadius,
+        isSelected: isSelected
+      )
+    )
     .help(tool.displayName)
-    .onHover { isHovering = $0 }
-    .animation(InlineAreaToolbarMetrics.hoverAnimation, value: isHovering)
     .accessibilityLabel(tool.displayName)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   private var isSelected: Bool {
     selectedTool == tool
-  }
-
-  private var buttonBackground: some View {
-    RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-      .fill(
-        isSelected
-          ? ShotPastePalette.action : (isHovering ? ShotPastePalette.hover : Color.clear)
-      )
   }
 }
 
@@ -2724,26 +2747,25 @@ private struct InlineAreaMosaicGlyph: View {
 private struct InlineAreaMoveHandle: View {
   let isToolbarHandle: Bool
   @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    HStack(spacing: 6) {
-      Image(
-        systemName: isToolbarHandle
-          ? "circle.grid.3x3.fill" : "arrow.up.and.down.and.arrow.left.and.right"
-      )
-      .font(.system(size: 12, weight: .medium))
-
-      if !isToolbarHandle {
-        Text(L10n.ShortcutOverlay.spaceKey)
-          .font(.system(size: 11, weight: .semibold))
-          .lineLimit(1)
+    Group {
+      if isToolbarHandle {
+        ShotPasteDragGripView()
+          .frame(width: InlineAreaChrome.controlSize, height: InlineAreaChrome.controlSize)
+      } else {
+        HStack(spacing: 6) {
+          Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+            .font(.system(size: 12, weight: .medium))
+          Text(L10n.ShortcutOverlay.spaceKey)
+            .font(ShotPasteTypography.badge)
+            .lineLimit(1)
+        }
+        .foregroundStyle(ShotPastePalette.text)
+        .frame(width: InlineAreaChrome.moveControlWidth, height: InlineAreaChrome.controlSize)
       }
     }
-    .foregroundColor(ShotPastePalette.text)
-    .frame(
-      width: isToolbarHandle ? InlineAreaChrome.controlSize : InlineAreaChrome.moveControlWidth,
-      height: InlineAreaChrome.controlSize
-    )
     .background(
       RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
         .fill(isHovering ? ShotPastePalette.hover : Color.clear)
@@ -2754,7 +2776,7 @@ private struct InlineAreaMoveHandle: View {
     .help(isToolbarHandle ? L10n.OneShot.dragToolbarHint : L10n.AnnotateUI.moveSelection)
     .accessibilityLabel(isToolbarHandle ? L10n.OneShot.dragToolbarHint : L10n.AnnotateUI.moveSelection)
     .onHover { isHovering = $0 }
-    .animation(InlineAreaToolbarMetrics.hoverAnimation, value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
   }
 }
 
@@ -2768,33 +2790,36 @@ private struct InlineAreaIconButton: View {
   var isEnabled: Bool = true
   var isProminent: Bool = false
   var isSelected: Bool = false
+  var isDestructive: Bool = false
   var isLoading: Bool = false
   var customGlyph: InlineAreaCustomGlyph?
   var accessibilityIdentifier: String?
   let action: () -> Void
 
-  @State private var isHovering = false
-
   var body: some View {
-    Button(action: action) {
+    let baseButton = Button(action: action) {
       glyph
         .font(.system(size: InlineAreaToolbarMetrics.iconSize, weight: .medium))
-        .foregroundColor(foregroundColor)
-        .frame(width: InlineAreaChrome.controlSize, height: InlineAreaChrome.controlSize)
-        .background(background)
-        .contentShape(
-          RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-        )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(
+      ShotPasteIconButtonStyle(
+        size: InlineAreaChrome.controlSize,
+        cornerRadius: InlineAreaChrome.controlCornerRadius,
+        isSelected: isSelected,
+        isProminent: isProminent,
+        isDestructive: isDestructive
+      )
+    )
     .disabled(!isEnabled || isLoading)
-    .opacity(isEnabled ? 1 : 0.42)
     .help(tooltip)
     .accessibilityLabel(tooltip)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .accessibilityIdentifier(accessibilityIdentifier ?? "")
-    .onHover { isHovering = $0 }
-    .animation(InlineAreaToolbarMetrics.hoverAnimation, value: isHovering)
+
+    if let accessibilityIdentifier {
+      baseButton.accessibilityIdentifier(accessibilityIdentifier)
+    } else {
+      baseButton
+    }
   }
 
   @ViewBuilder
@@ -2812,22 +2837,6 @@ private struct InlineAreaIconButton: View {
     } else {
       Image(systemName: icon)
     }
-  }
-
-  private var foregroundColor: Color {
-    if isSelected || isProminent {
-      return .white
-    }
-    return ShotPastePalette.text
-  }
-
-  private var background: some View {
-    RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-      .fill(
-        isSelected || isProminent
-          ? ShotPastePalette.action
-          : (isHovering ? ShotPastePalette.hover : Color.clear)
-      )
   }
 }
 
@@ -3011,48 +3020,81 @@ private struct InlineAreaColorControl: View {
 
   var body: some View {
     InlineAreaPropertyGroup(title: title) {
-      HStack(spacing: 5) {
+      HStack(spacing: 4) {
         ForEach(colors, id: \.self) { color in
-          Button {
+          let isSelected = InlineAreaColorPalette.colorsMatch(selectedColor, color)
+          InlineAreaColorSwatchButton(
+            color: color,
+            isSelected: isSelected,
+            help: InlineAreaColorPalette.isClear(color) ? L10n.Common.none : title
+          ) {
             selectedColor = color
-          } label: {
-            InlineAreaColorSwatch(
-              color: color,
-              isSelected: InlineAreaColorPalette.colorsMatch(selectedColor, color),
-              size: 15
-            )
-            .frame(width: 20, height: InlineAreaChrome.propertyControlHeight)
           }
-          .buttonStyle(.plain)
-          .help(InlineAreaColorPalette.isClear(color) ? L10n.Common.none : title)
         }
       }
     }
   }
 }
 
+private struct InlineAreaColorSwatchButton: View {
+  let color: Color
+  let isSelected: Bool
+  let help: String
+  let action: () -> Void
+
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Button(action: action) {
+      InlineAreaColorSwatch(
+        color: color,
+        isSelected: isSelected,
+        isHovering: isHovering,
+        size: 16
+      )
+      .frame(width: 22, height: InlineAreaChrome.propertyControlHeight)
+    }
+    .buttonStyle(.plain)
+    .help(help)
+    .accessibilityLabel(help)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isSelected)
+    .onHover { isHovering = $0 }
+  }
+}
+
 private struct InlineAreaColorSwatch: View {
   let color: Color
   let isSelected: Bool
+  var isHovering: Bool = false
   let size: CGFloat
 
   var body: some View {
     ZStack {
+      if isSelected {
+        Circle()
+          .strokeBorder(ShotPastePalette.action, lineWidth: 2)
+          .frame(width: size + 5, height: size + 5)
+      }
+
       Circle()
         .fill(InlineAreaColorPalette.isClear(color) ? Color.clear : color)
         .frame(width: size, height: size)
         .overlay(
           Circle()
             .strokeBorder(
-              isSelected ? Color.accentColor : Color.primary.opacity(0.32),
-              lineWidth: isSelected ? 2 : 1
+              isSelected ? Color.white.opacity(0.9) : Color.primary.opacity(0.28),
+              lineWidth: 1
             )
         )
+        .scaleEffect(isHovering && !isSelected ? 1.12 : 1.0)
 
       if InlineAreaColorPalette.isClear(color) {
         Image(systemName: "slash.circle")
           .font(.system(size: max(9, size * 0.5), weight: .semibold))
-          .foregroundColor(InlineAreaChrome.secondaryText)
+          .foregroundStyle(InlineAreaChrome.secondaryText)
       }
     }
   }
@@ -3088,41 +3130,26 @@ private struct InlineAreaSegmentedPicker<Item: Identifiable & Equatable>: View {
 
   var body: some View {
     InlineAreaPropertyGroup(title: title) {
-      HStack(spacing: 4) {
+      HStack(spacing: 3) {
         ForEach(items) { item in
+          let isSelected = selection == item
           Button {
             selection = item
           } label: {
             Image(systemName: icon(item))
               .font(.system(size: 12, weight: .medium))
               .scaleEffect(x: 1, y: isFlipped?(item) == true ? -1 : 1)
-              .foregroundColor(
-                selection == item
-                  ? InlineAreaChrome.itemSelectedForeground : InlineAreaChrome.secondaryText
-              )
-              .frame(width: 25, height: InlineAreaChrome.propertyControlHeight)
-              .background(
-                RoundedRectangle(
-                  cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous
-                )
-                .fill(
-                  selection == item
-                    ? InlineAreaChrome.itemSelectedBackground : InlineAreaChrome.itemBackground
-                )
-              )
-              .overlay(
-                RoundedRectangle(
-                  cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous
-                )
-                .stroke(
-                  selection == item
-                    ? InlineAreaChrome.itemSelectedBorder : InlineAreaChrome.itemBorder,
-                  lineWidth: 1
-                )
-              )
           }
-          .buttonStyle(.plain)
+          .buttonStyle(
+            ShotPasteIconButtonStyle(
+              size: InlineAreaChrome.propertyControlHeight,
+              cornerRadius: Size.radiusSm,
+              isSelected: isSelected
+            )
+          )
           .help(item[keyPath: tooltip])
+          .accessibilityLabel(item[keyPath: tooltip])
+          .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
       }
     }
@@ -3139,29 +3166,17 @@ private struct InlineAreaArrowBendControl: View {
       } label: {
         Image(systemName: bendDirection.icon)
           .font(.system(size: 12, weight: .medium))
-          .foregroundColor(
-            bendDirection == .alternate
-              ? InlineAreaChrome.itemSelectedForeground : InlineAreaChrome.secondaryText
-          )
-          .frame(width: 25, height: InlineAreaChrome.propertyControlHeight)
-          .background(
-            RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-              .fill(
-                bendDirection == .alternate
-                  ? InlineAreaChrome.itemSelectedBackground : InlineAreaChrome.itemBackground
-              )
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: InlineAreaChrome.controlCornerRadius, style: .continuous)
-              .stroke(
-                bendDirection == .alternate
-                  ? InlineAreaChrome.itemSelectedBorder : InlineAreaChrome.itemBorder, lineWidth: 1
-              )
-          )
       }
-      .buttonStyle(.plain)
+      .buttonStyle(
+        ShotPasteIconButtonStyle(
+          size: InlineAreaChrome.propertyControlHeight,
+          cornerRadius: Size.radiusSm,
+          isSelected: bendDirection == .alternate
+        )
+      )
       .help("\(L10n.AnnotateUI.flipArrowBend): \(bendDirection.displayName)")
       .accessibilityLabel(L10n.AnnotateUI.flipArrowBend)
+      .accessibilityAddTraits(bendDirection == .alternate ? .isSelected : [])
     }
   }
 }
@@ -3179,23 +3194,23 @@ private struct InlineAreaSliderControl: View {
     InlineAreaPropertyGroup(title: title) {
       HStack(spacing: 6) {
         Image(systemName: icon)
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundColor(InlineAreaChrome.secondaryText)
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(InlineAreaChrome.secondaryText)
 
         Slider(
           value: $value.stepped(by: step, in: range),
           in: range,
           onEditingChanged: onEditingChanged
         )
-        .frame(width: 58)
+        .frame(width: 72)
         .controlSize(.small)
 
         Text(displayText)
-          .font(.system(size: 10, weight: .medium))
-          .foregroundColor(InlineAreaChrome.secondaryText)
+          .font(ShotPasteTypography.monoSmall)
+          .foregroundStyle(InlineAreaChrome.secondaryText)
           .lineLimit(1)
           .monospacedDigit()
-          .frame(width: 34, alignment: .trailing)
+          .frame(width: 36, alignment: .trailing)
       }
     }
   }
@@ -3208,10 +3223,9 @@ private struct InlineAreaPropertyGroup<Content: View>: View {
   var body: some View {
     HStack(spacing: 6) {
       Text(title)
-        .font(.system(size: 10, weight: .semibold))
-        .foregroundColor(InlineAreaChrome.secondaryText)
+        .font(ShotPasteTypography.badge)
+        .foregroundStyle(InlineAreaChrome.secondaryText)
         .lineLimit(1)
-        .minimumScaleFactor(0.82)
         .fixedSize(horizontal: true, vertical: false)
 
       content

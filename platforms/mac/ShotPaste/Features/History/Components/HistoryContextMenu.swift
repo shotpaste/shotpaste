@@ -13,25 +13,38 @@ struct HistoryContextMenu: View {
 
   var body: some View {
     if let id = transcriptionResults.resultID(for: record) {
-      Button(L10n.TranscriptionResults.view) { TranscriptionResultsWindowController.shared.show(id) }
+      Button {
+        TranscriptionResultsWindowController.shared.show(id)
+      } label: {
+        Label(L10n.TranscriptionResults.view, systemImage: "text.bubble")
+      }
       Divider()
     }
-    Button(L10n.Common.openInFinder) {
+
+    Button {
       NSWorkspace.shared.activateFileViewerSelecting([record.fileURL])
+    } label: {
+      Label(L10n.Common.openInFinder, systemImage: "folder")
     }
 
-    Button(L10n.Common.copy) {
+    Button {
       HistoryWindowController.shared.copyToClipboard([record])
+    } label: {
+      Label(L10n.Common.copy, systemImage: "doc.on.doc")
     }
 
-    Button(L10n.Common.open) {
+    Button {
       HistoryWindowController.shared.openItem(record)
+    } label: {
+      Label(L10n.Common.open, systemImage: "arrow.up.forward.square")
     }
 
     Divider()
 
-    Button(L10n.Common.deleteAction) {
+    Button(role: .destructive) {
       HistoryWindowController.shared.deleteRecords([record], asksConfirmation: true)
+    } label: {
+      Label(L10n.Common.deleteAction, systemImage: "trash")
     }
   }
 }

@@ -416,43 +416,38 @@ final class RecordingToolbarWindow: NSWindow {
   }
 
   private func setContent(_ view: AnyView) {
-    let themedView = view
-      .foregroundStyle(ShotPastePalette.text)
-      .tint(ShotPastePalette.action)
-      .background(ShotPastePanelBackground(cornerRadius: ToolbarConstants.toolbarCornerRadius))
-      .preferredColorScheme(ThemeManager.shared.systemAppearance)
+    let themedView = RecordingToolbarThemeHost {
+      view
+        .foregroundStyle(ShotPastePalette.text)
+        .tint(ShotPastePalette.action)
+        .background(ShotPastePanelBackground(cornerRadius: ToolbarConstants.toolbarCornerRadius))
+    }
     let hosting = NSHostingView(rootView: AnyView(themedView))
     hosting.translatesAutoresizingMaskIntoConstraints = false
 
-    // NSVisualEffectView provides native background-tinted material backing,
-    // matching the rest of the app's adaptive window backgrounds.
-    let effect = NSVisualEffectView()
-    effect.material = .hudWindow
-    effect.state = .active
-    effect.blendingMode = .behindWindow
-    effect.wantsLayer = true
-    effect.layer?.cornerRadius = ToolbarConstants.toolbarCornerRadius
-    effect.layer?.cornerCurve = .continuous
-    effect.layer?.masksToBounds = true
+    let container = NSView()
+    container.wantsLayer = true
+    container.layer?.cornerRadius = ToolbarConstants.toolbarCornerRadius
+    container.layer?.cornerCurve = .continuous
+    container.layer?.masksToBounds = true
+    container.layer?.backgroundColor = NSColor.clear.cgColor
 
-    // Make hosting view transparent so material shows through
     hosting.layer?.backgroundColor = .clear
-
-    effect.addSubview(hosting)
+    container.addSubview(hosting)
     NSLayoutConstraint.activate([
-      hosting.topAnchor.constraint(equalTo: effect.topAnchor),
-      hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
-      hosting.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
-      hosting.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
+      hosting.topAnchor.constraint(equalTo: container.topAnchor),
+      hosting.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+      hosting.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      hosting.trailingAnchor.constraint(equalTo: container.trailingAnchor),
     ])
 
-    // Size the effect view to match hosting content
     let fittingSize = hosting.fittingSize
-    effect.frame = CGRect(origin: .zero, size: fittingSize)
+    container.frame = CGRect(origin: .zero, size: fittingSize)
 
-    contentView = effect
+    appearance = ThemeManager.shared.nsAppearance
+    contentView = container
     hostingView = hosting
-    effectView = effect
+    effectView = nil
 
     setContentSize(fittingSize)
     cachedContentSize = fittingSize
@@ -489,5 +484,15 @@ final class RecordingToolbarWindow: NSWindow {
   func updateAnchorRect(_ rect: CGRect) {
     anchorRect = rect
     positionBelowRect(rect)
+  }
+}
+
+private struct RecordingToolbarThemeHost<Content: View>: View {
+  @ObservedObject private var themeManager = ThemeManager.shared
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    content()
+      .preferredColorScheme(themeManager.systemAppearance)
   }
 }

@@ -117,59 +117,57 @@ struct ShortcutsSettingsView: View {
                 Button {
                   SystemScreenshotShortcutManager.shared.openSystemScreenshotSettings()
                 } label: {
-                  HStack {
-                    Image(systemName: "gear")
-                      .font(.system(size: 12))
-                    Text(L10n.PreferencesShortcuts.openKeyboardShortcutsSettings)
-                      .font(.system(size: 12, weight: .medium))
-                  }
+                  Label(L10n.PreferencesShortcuts.openKeyboardShortcutsSettings, systemImage: "gear")
+                    .font(ShotPasteTypography.subheadline)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.regular)
+                .controlSize(.small)
 
                 Button {
                   refreshSystemConflict()
                 } label: {
-                  HStack(spacing: 4) {
-                    Image(
-                      systemName: isRefreshingConflict
-                        ? "arrow.triangle.2.circlepath" : "arrow.clockwise"
-                    )
-                    .font(.system(size: 12))
-                    .rotationEffect(.degrees(isRefreshingConflict ? 360 : 0))
-                    .animation(
-                      isRefreshingConflict
-                        ? .linear(duration: 0.8).repeatForever(autoreverses: false)
-                        : .default,
-                      value: isRefreshingConflict
-                    )
+                  HStack(spacing: 5) {
+                    if isRefreshingConflict {
+                      ProgressView()
+                        .controlSize(.mini)
+                    } else {
+                      Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 11, weight: .semibold))
+                    }
                     Text(L10n.Common.refresh)
-                      .font(.system(size: 12, weight: .medium))
+                      .font(ShotPasteTypography.subheadline)
                   }
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.regular)
+                .controlSize(.small)
+                .disabled(isRefreshingConflict)
               }
             }
             .padding(.vertical, 4)
           } header: {
             Label(L10n.PreferencesShortcuts.actionRequired, systemImage: "exclamationmark.circle.fill")
-              .foregroundColor(.orange)
+              .foregroundStyle(ShotPastePalette.warning)
           }
         } else {
           // Success badge — no conflicts
           Section {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
               Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 18))
-                .foregroundColor(.green)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(ShotPastePalette.success)
+                .frame(width: 28, height: 28)
+                .background(
+                  ShotPastePalette.successSubtle,
+                  in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+                )
 
               VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.PreferencesShortcuts.noConflictsDetected)
-                  .font(.system(size: 13, weight: .semibold))
+                  .font(ShotPasteTypography.label)
+                  .foregroundStyle(ShotPastePalette.text)
                 Text(L10n.PreferencesShortcuts.noConflictsDescription)
-                  .font(.system(size: 11))
-                  .foregroundColor(.secondary)
+                  .font(ShotPasteTypography.caption)
+                  .foregroundStyle(ShotPastePalette.secondaryText)
               }
 
               Spacer()
@@ -177,25 +175,23 @@ struct ShortcutsSettingsView: View {
               Button {
                 refreshSystemConflict()
               } label: {
-                Image(
-                  systemName: isRefreshingConflict
-                    ? "arrow.triangle.2.circlepath" : "arrow.clockwise"
-                )
-                .font(.system(size: 12))
-                .rotationEffect(.degrees(isRefreshingConflict ? 360 : 0))
-                .animation(
-                  isRefreshingConflict
-                    ? .linear(duration: 0.8).repeatForever(autoreverses: false)
-                    : .default,
-                  value: isRefreshingConflict
-                )
+                if isRefreshingConflict {
+                  ProgressView()
+                    .controlSize(.mini)
+                } else {
+                  Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 12, weight: .semibold))
+                }
               }
-              .buttonStyle(.borderless)
+              .buttonStyle(ShotPasteIconButtonStyle(size: 26, cornerRadius: Size.radiusSm))
+              .disabled(isRefreshingConflict)
+              .help(L10n.Common.refresh)
+              .accessibilityLabel(L10n.Common.refresh)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
           } header: {
             Label(L10n.PreferencesShortcuts.systemShortcuts, systemImage: "checkmark.seal.fill")
-              .foregroundColor(.green)
+              .foregroundStyle(ShotPastePalette.success)
           }
         }
       }
@@ -315,52 +311,49 @@ struct ShortcutsSettingsView: View {
         }
 
         Section {
-          VStack(alignment: .leading, spacing: 4) {
-            ShortcutRecorderView(
-              label: L10n.Actions.pauseResumeRecording,
-              icon: "pause.circle",
-              description: L10n.PreferencesShortcuts.pauseResumeRecordingDescription,
-              shortcut: $pauseResumeRecordingShortcut,
-              defaultShortcut: nil,
-              isEnabled: globalEnabledBinding(for: .pauseResumeRecording),
-              validationIssue: globalValidationIssues[.pauseResumeRecording],
-              onShortcutChanged: { handleGlobalShortcutChange($0, for: .pauseResumeRecording) }
-            )
+          ShortcutRecorderView(
+            label: L10n.Actions.pauseResumeRecording,
+            icon: "pause.circle",
+            description: L10n.PreferencesShortcuts.pauseResumeRecordingDescription,
+            shortcut: $pauseResumeRecordingShortcut,
+            defaultShortcut: nil,
+            isEnabled: globalEnabledBinding(for: .pauseResumeRecording),
+            validationIssue: globalValidationIssues[.pauseResumeRecording],
+            onShortcutChanged: { handleGlobalShortcutChange($0, for: .pauseResumeRecording) }
+          )
 
-            ShortcutRecorderView(
-              label: L10n.Actions.togglePenRecording,
-              icon: "pencil.tip.crop.circle",
-              description: L10n.PreferencesShortcuts.togglePenRecordingDescription,
-              shortcut: $togglePenRecordingShortcut,
-              defaultShortcut: nil,
-              isEnabled: globalEnabledBinding(for: .togglePenRecording),
-              validationIssue: globalValidationIssues[.togglePenRecording],
-              onShortcutChanged: { handleGlobalShortcutChange($0, for: .togglePenRecording) }
-            )
+          ShortcutRecorderView(
+            label: L10n.Actions.togglePenRecording,
+            icon: "pencil.tip.crop.circle",
+            description: L10n.PreferencesShortcuts.togglePenRecordingDescription,
+            shortcut: $togglePenRecordingShortcut,
+            defaultShortcut: nil,
+            isEnabled: globalEnabledBinding(for: .togglePenRecording),
+            validationIssue: globalValidationIssues[.togglePenRecording],
+            onShortcutChanged: { handleGlobalShortcutChange($0, for: .togglePenRecording) }
+          )
 
-            ShortcutRecorderView(
-              label: L10n.Actions.restartRecording,
-              icon: "arrow.counterclockwise.circle",
-              description: L10n.PreferencesShortcuts.restartRecordingDescription,
-              shortcut: $restartRecordingShortcut,
-              defaultShortcut: nil,
-              isEnabled: globalEnabledBinding(for: .restartRecording),
-              validationIssue: globalValidationIssues[.restartRecording],
-              onShortcutChanged: { handleGlobalShortcutChange($0, for: .restartRecording) }
-            )
+          ShortcutRecorderView(
+            label: L10n.Actions.restartRecording,
+            icon: "arrow.counterclockwise.circle",
+            description: L10n.PreferencesShortcuts.restartRecordingDescription,
+            shortcut: $restartRecordingShortcut,
+            defaultShortcut: nil,
+            isEnabled: globalEnabledBinding(for: .restartRecording),
+            validationIssue: globalValidationIssues[.restartRecording],
+            onShortcutChanged: { handleGlobalShortcutChange($0, for: .restartRecording) }
+          )
 
-            ShortcutRecorderView(
-              label: L10n.Actions.deleteRecording,
-              icon: "trash.circle",
-              description: L10n.PreferencesShortcuts.deleteRecordingDescription,
-              shortcut: $deleteRecordingShortcut,
-              defaultShortcut: nil,
-              isEnabled: globalEnabledBinding(for: .deleteRecording),
-              validationIssue: globalValidationIssues[.deleteRecording],
-              onShortcutChanged: { handleGlobalShortcutChange($0, for: .deleteRecording) }
-            )
-          }
-          .padding(.vertical, 2)
+          ShortcutRecorderView(
+            label: L10n.Actions.deleteRecording,
+            icon: "trash.circle",
+            description: L10n.PreferencesShortcuts.deleteRecordingDescription,
+            shortcut: $deleteRecordingShortcut,
+            defaultShortcut: nil,
+            isEnabled: globalEnabledBinding(for: .deleteRecording),
+            validationIssue: globalValidationIssues[.deleteRecording],
+            onShortcutChanged: { handleGlobalShortcutChange($0, for: .deleteRecording) }
+          )
         } header: {
           HStack {
             Text(L10n.PreferencesShortcuts.recordingSection)
@@ -428,14 +421,22 @@ struct ShortcutsSettingsView: View {
       accessibilityGranted = AXIsProcessTrusted()
     }
     .safeAreaInset(edge: .bottom) {
-      HStack {
-        Spacer()
-        Button(L10n.PreferencesShortcuts.resetToDefaults) {
-          resetToDefaults()
+      VStack(spacing: 0) {
+        Rectangle()
+          .fill(ShotPastePalette.divider)
+          .frame(height: 1)
+
+        HStack {
+          Spacer()
+          Button(L10n.PreferencesShortcuts.resetToDefaults) {
+            resetToDefaults()
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .padding()
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .background(ShotPastePalette.chrome)
       }
     }
   }
@@ -643,11 +644,17 @@ private struct ReadOnlyShortcutRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Image(systemName: icon)
-        .font(.title3)
-        .foregroundColor(.secondary)
-        .frame(width: 24)
+        .font(.system(size: 15, weight: .medium))
+        .foregroundStyle(ShotPastePalette.secondaryText)
+        .frame(width: 28, height: 28)
+        .background(
+          ShotPastePalette.surfaceSubtle,
+          in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+        )
 
       Text(label)
+        .font(ShotPasteTypography.label)
+        .foregroundStyle(ShotPastePalette.text)
         .frame(minWidth: 100, alignment: .leading)
 
       Spacer()
@@ -655,18 +662,10 @@ private struct ReadOnlyShortcutRow: View {
       if shouldUseKeycaps {
         KeyCapGroupView(parts: shortcutParts)
       } else {
-        Text(shortcut)
-          .font(.system(.body, design: .monospaced))
-          .foregroundColor(.secondary)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 6)
-          .background(
-            RoundedRectangle(cornerRadius: 6)
-              .fill(Color.gray.opacity(0.1))
-          )
+        KeyCapView(symbol: shortcut, fontSize: 11.5)
       }
     }
-    .padding(.vertical, 2)
+    .padding(.vertical, 3)
   }
 
   /// Split the display string (e.g. "⌘ ⇧ Z" or "← → ↑ ↓") into individual parts

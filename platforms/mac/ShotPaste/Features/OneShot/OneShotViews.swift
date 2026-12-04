@@ -15,8 +15,8 @@ enum OneShotLayout {
   static let switcherScreenInset: CGFloat = 12
   static let switcherTopGap: CGFloat = 12
   static let modeToolbarGap: CGFloat = 12
-  static let recordingPanelSize = CGSize(width: 410, height: 372)
-  static let magnifierSize = CGSize(width: 188, height: 184)
+  static let recordingPanelSize = CGSize(width: 416, height: 386)
+  static let magnifierSize = CGSize(width: 196, height: 192)
 
   static func scrollingControlsCenter(
     selection: CGRect,
@@ -68,48 +68,75 @@ struct OneShotTopSwitcher: View {
   let onSelect: (OneShotTab) -> Void
 
   @State private var dragStartX: CGFloat?
+  @State private var hoveredTab: OneShotTab?
+  @Namespace private var activeTabNamespace
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: 4) {
       dragHandle
 
+      Rectangle()
+        .fill(ShotPastePalette.divider)
+        .frame(width: 1, height: 22)
+        .padding(.trailing, 2)
+
       ForEach(OneShotTab.allCases) { tab in
+        let isActive = tab == state.activeTab
+        let isHovered = hoveredTab == tab && !isActive && state.phase != .committed
+
         Button {
-          onSelect(tab)
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
+            onSelect(tab)
+          }
         } label: {
           Label(tab.title, systemImage: tab.iconName)
             .labelStyle(.titleAndIcon)
-            .font(.system(size: 13, weight: .semibold))
+            .font(isActive ? ShotPasteTypography.selected : ShotPasteTypography.label)
             .lineLimit(1)
             .minimumScaleFactor(0.78)
-            .foregroundStyle(tab == state.activeTab ? Color.white : ShotPastePalette.text)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(
-              RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
-                .fill(tab == state.activeTab ? ShotPastePalette.action : Color.clear)
-            )
+            .foregroundStyle(isActive ? Color.white : ShotPastePalette.text)
+            .frame(maxWidth: .infinity, minHeight: 42)
+            .background {
+              if isActive {
+                RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                  .fill(ShotPastePalette.action)
+                  .overlay(
+                    RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                      .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                  )
+                  .shadow(color: ShotPastePalette.action.opacity(0.28), radius: 4, y: 1)
+                  .matchedGeometryEffect(id: "oneshot-active-tab", in: activeTabNamespace)
+              } else if isHovered {
+                RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                  .fill(ShotPastePalette.hover)
+              }
+            }
             .contentShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
         }
         .buttonStyle(.plain)
         .opacity(tabOpacity(tab))
+        .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovered)
+        .onHover { hovering in
+          hoveredTab = hovering ? tab : (hoveredTab == tab ? nil : hoveredTab)
+        }
         .help(tabHelp(tab))
         .accessibilityIdentifier("oneshot-tab-\(tab.rawValue)")
-        .accessibilityAddTraits(tab == state.activeTab ? .isSelected : [])
+        .accessibilityAddTraits(isActive ? .isSelected : [])
       }
     }
-    .padding(6)
+    .padding(.horizontal, 7)
+    .padding(.vertical, 6)
     .frame(width: width, height: OneShotLayout.switcherHeight)
     .background(OneShotHUDBackground(cornerRadius: Size.radiusLg))
-    .shadow(color: ShotPastePalette.shadow, radius: 10, y: 4)
+    .shotPasteFloatingShadow(radius: 14, y: 5)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("oneshot-top-switcher")
   }
 
   private var dragHandle: some View {
-    Image(systemName: "circle.grid.3x3.fill")
-      .font(.system(size: 15, weight: .medium))
-      .foregroundStyle(ShotPastePalette.secondaryText)
-      .frame(width: 34, height: 44)
+    ShotPasteDragGripView(isDragging: dragStartX != nil)
+      .frame(width: 28, height: 42)
       .contentShape(Rectangle())
       .gesture(
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -148,49 +175,63 @@ struct OneShotScrollingControls: View {
   @ObservedObject var state: OneShotSessionState
   let onStart: () -> Void
   let onContentSizeChange: (CGSize) -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(spacing: 8) {
       if state.showsScrollingHelp {
-        Text(L10n.OneShot.scrollingHelpMessage)
-          .font(.system(size: 12))
-          .foregroundStyle(ShotPastePalette.text)
-          .multilineTextAlignment(.leading)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 9)
-          .frame(width: 330, alignment: .leading)
-          .background(OneShotLightPanelBackground(cornerRadius: 11))
-          .transition(.opacity)
-          .accessibilityIdentifier("oneshot-scrolling-help-message")
+        HStack(alignment: .top, spacing: 8) {
+          Image(systemName: "info.circle.fill")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(ShotPastePalette.accent)
+            .padding(.top, 1)
+
+          Text(L10n.OneShot.scrollingHelpMessage)
+            .font(ShotPasteTypography.caption)
+            .foregroundStyle(ShotPastePalette.text)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(width: 340, alignment: .leading)
+        .background(OneShotLightPanelBackground(cornerRadius: Size.radiusLg))
+        .shotPasteFloatingShadow(radius: 10, y: 4)
+        .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottom)))
+        .accessibilityIdentifier("oneshot-scrolling-help-message")
       }
 
-      HStack(spacing: 10) {
+      HStack(spacing: 8) {
         Button(action: onStart) {
           Label(L10n.ScrollingCapture.startCapture, systemImage: "arrow.up.and.down")
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.horizontal, 14)
-            .frame(height: 36)
+            .font(ShotPasteTypography.selected)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(ShotPastePalette.action)
+        .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: Size.radiusMd, horizontalPadding: 14, minHeight: 34))
         .accessibilityIdentifier("oneshot-scrolling-start")
 
         Button {
-          state.toggleScrollingHelp()
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
+            state.toggleScrollingHelp()
+          }
         } label: {
-          Label(L10n.OneShot.help, systemImage: "questionmark.circle")
-            .font(.system(size: 13, weight: .medium))
-            .padding(.horizontal, 10)
-            .frame(height: 36)
+          Label(L10n.OneShot.help, systemImage: state.showsScrollingHelp ? "questionmark.circle.fill" : "questionmark.circle")
+            .font(ShotPasteTypography.label)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(
+          ShotPastePillButtonStyle(
+            isSelected: state.showsScrollingHelp,
+            cornerRadius: Size.radiusMd,
+            horizontalPadding: 11,
+            minHeight: 34
+          )
+        )
         .accessibilityIdentifier("oneshot-scrolling-help")
       }
-      .padding(8)
+      .padding(7)
       .foregroundStyle(ShotPastePalette.text)
       .tint(ShotPastePalette.action)
       .background(OneShotLightPanelBackground(cornerRadius: Size.radiusLg))
-      .shadow(color: ShotPastePalette.shadow, radius: 8, y: 3)
+      .shotPasteFloatingShadow(radius: 12, y: 4)
     }
     .background {
       GeometryReader { geometry in
@@ -208,24 +249,24 @@ struct OneShotRecordingControls: View {
   @State private var showMicrophonePermissionAlert = false
 
   var body: some View {
-    VStack(spacing: 14) {
+    VStack(spacing: 13) {
       Button(action: onStart) {
         Label(L10n.OneShot.startRecording, systemImage: "record.circle.fill")
-          .font(.system(size: 14, weight: .semibold))
-          .frame(maxWidth: .infinity, minHeight: 36)
+          .font(ShotPasteTypography.headline)
+          .frame(maxWidth: .infinity)
       }
-      .buttonStyle(.borderedProminent)
-      .tint(ShotPastePalette.action)
+      .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: Size.radiusMd, horizontalPadding: 16, minHeight: 38))
       .accessibilityIdentifier("oneshot-recording-start")
 
       Picker(L10n.RecordingToolbar.formatSection, selection: outputModeBinding) {
         Text(verbatim: "MP4").tag(RecordingOutputMode.video)
         Text(verbatim: "GIF").tag(RecordingOutputMode.gif)
       }
+      .labelsHidden()
       .pickerStyle(.segmented)
       .accessibilityIdentifier("oneshot-recording-format")
 
-      HStack(spacing: 18) {
+      HStack(spacing: 8) {
         optionToggle(
           title: L10n.RecordingToolbar.showCursor,
           icon: "cursorarrow",
@@ -246,9 +287,7 @@ struct OneShotRecordingControls: View {
         )
       }
 
-      Divider()
-
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: 9) {
         Toggle(L10n.RecordingTranscription.enableVideo, isOn: transcriptionBinding)
           .disabled(!canTranscribe)
           .accessibilityIdentifier("oneshot-recording-transcription")
@@ -266,7 +305,7 @@ struct OneShotRecordingControls: View {
 
         if let message = transcriptionUnavailableMessage {
           Text(message)
-            .font(.system(size: 11))
+            .font(ShotPasteTypography.footnote)
             .foregroundStyle(ShotPastePalette.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("oneshot-recording-transcription-unavailable")
@@ -274,8 +313,18 @@ struct OneShotRecordingControls: View {
       }
       .toggleStyle(.switch)
       .controlSize(.small)
+      .padding(11)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        ShotPastePalette.surfaceSubtle,
+        in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(ShotPastePalette.divider, lineWidth: 0.75)
+      )
     }
-    .padding(18)
+    .padding(16)
     .frame(
       width: OneShotLayout.recordingPanelSize.width, height: OneShotLayout.recordingPanelSize.height
     )
@@ -283,7 +332,7 @@ struct OneShotRecordingControls: View {
     .foregroundStyle(ShotPastePalette.text)
     .tint(ShotPastePalette.action)
     .background(OneShotLightPanelBackground(cornerRadius: Size.radiusLg))
-    .shadow(color: ShotPastePalette.shadow, radius: 12, y: 5)
+    .shotPasteFloatingShadow(radius: 16, y: 6)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("oneshot-recording-settings")
     .alert(L10n.Microphone.accessRequiredTitle, isPresented: $showMicrophonePermissionAlert) {
@@ -419,19 +468,63 @@ struct OneShotRecordingControls: View {
     isOn: Binding<Bool>,
     identifier: String
   ) -> some View {
-    Toggle(isOn: isOn) {
+    OneShotRecordingOptionTile(
+      title: title,
+      icon: icon,
+      isOn: isOn,
+      identifier: identifier
+    )
+  }
+}
+
+private struct OneShotRecordingOptionTile: View {
+  let title: String
+  let icon: String
+  @Binding var isOn: Bool
+  let identifier: String
+
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Button {
+      withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
+        isOn.toggle()
+      }
+    } label: {
       VStack(spacing: 5) {
         Image(systemName: icon)
-          .font(.system(size: 17, weight: .medium))
+          .font(.system(size: 16, weight: .semibold))
+          .foregroundStyle(isOn ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
         Text(title)
-          .font(ShotPasteTypography.caption)
+          .font(ShotPasteTypography.footnote.weight(isOn ? .semibold : .medium))
+          .foregroundStyle(isOn ? ShotPastePalette.text : ShotPastePalette.secondaryText)
           .lineLimit(1)
+          .minimumScaleFactor(0.82)
       }
       .frame(maxWidth: .infinity)
+      .padding(.vertical, 9)
+      .padding(.horizontal, 6)
+      .background(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .fill(backgroundColor)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(isOn ? ShotPastePalette.accent.opacity(0.6) : ShotPastePalette.border, lineWidth: isOn ? 1.25 : 1)
+      )
     }
-    .toggleStyle(.button)
-    .buttonStyle(.bordered)
+    .buttonStyle(.plain)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isOn)
+    .onHover { isHovering = $0 }
+    .accessibilityAddTraits(isOn ? .isSelected : [])
     .accessibilityIdentifier(identifier)
+  }
+
+  private var backgroundColor: Color {
+    if isOn { return ShotPastePalette.selected }
+    return isHovering ? ShotPastePalette.hover : ShotPastePalette.card
   }
 }
 
@@ -526,34 +619,84 @@ struct OneShotMagnifierView: View {
           .frame(width: OneShotLayout.magnifierSize.width, height: 112)
           .clipped()
 
+        // Crosshair hairlines
         Rectangle()
-          .stroke(Color.red, lineWidth: 1.5)
+          .fill(Color.white.opacity(0.45))
+          .frame(width: OneShotLayout.magnifierSize.width, height: 1)
+        Rectangle()
+          .fill(Color.white.opacity(0.45))
+          .frame(width: 1, height: 112)
+
+        // Double-contrast center pixel reticle
+        Rectangle()
+          .stroke(Color.black.opacity(0.85), lineWidth: 2.5)
+          .frame(width: 13, height: 13)
+        Rectangle()
+          .stroke(Color.white, lineWidth: 1.25)
           .frame(width: 12, height: 12)
       }
 
-      VStack(alignment: .leading, spacing: 3) {
-        Text(L10n.OneShot.coordinates(Int(sample.globalPoint.x), Int(sample.globalPoint.y)))
-        Text(verbatim: "\(format.rawValue): \(sample.value(for: format))")
-        Text(L10n.OneShot.copyColorHint)
-        Text(L10n.OneShot.switchColorHint)
+      Rectangle()
+        .fill(ShotPastePalette.divider)
+        .frame(height: 1)
+
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 6) {
+          Circle()
+            .fill(sampledSwatchColor)
+            .frame(width: 11, height: 11)
+            .overlay(Circle().strokeBorder(ShotPastePalette.border, lineWidth: 1))
+
+          Text(verbatim: sample.value(for: format))
+            .font(ShotPasteTypography.monoSmall)
+            .foregroundStyle(ShotPastePalette.text)
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+
+          Spacer(minLength: 2)
+
+          Text(L10n.OneShot.coordinates(Int(sample.globalPoint.x), Int(sample.globalPoint.y)))
+            .font(ShotPasteTypography.monoSmall)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .lineLimit(1)
+        }
+
+        VStack(alignment: .leading, spacing: 2) {
+          Text(L10n.OneShot.copyColorHint)
+          Text(L10n.OneShot.switchColorHint)
+        }
+        .font(.system(size: 10.5, weight: .medium))
+        .foregroundStyle(ShotPastePalette.secondaryText)
+        .lineLimit(1)
+        .minimumScaleFactor(0.82)
       }
-      .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-      .foregroundStyle(ShotPastePalette.text)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, 9)
-      .padding(.vertical, 7)
+      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
       .background(ShotPastePalette.chrome)
     }
     .frame(width: OneShotLayout.magnifierSize.width, height: OneShotLayout.magnifierSize.height)
-    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .overlay(
-      RoundedRectangle(cornerRadius: 12, style: .continuous)
-        .stroke(ShotPastePalette.border, lineWidth: 1)
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+        .strokeBorder(ShotPastePalette.border, lineWidth: 1)
     )
-    .shadow(color: ShotPastePalette.shadow, radius: 8, y: 3)
+    .shotPasteFloatingShadow(radius: 10, y: 4)
     .allowsHitTesting(false)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("oneshot-magnifier")
+  }
+
+  private var sampledSwatchColor: Color {
+    let hex = sample.hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+    guard hex.count == 6, let value = UInt32(hex, radix: 16) else {
+      return ShotPastePalette.accent
+    }
+    return Color(
+      red: Double((value >> 16) & 0xFF) / 255.0,
+      green: Double((value >> 8) & 0xFF) / 255.0,
+      blue: Double(value & 0xFF) / 255.0
+    )
   }
 }
 
@@ -576,7 +719,7 @@ private struct OneShotLightPanelBackground: View {
 struct OneShotSizeLabelBackground: View {
   var body: some View {
     ShotPastePanelBackground(cornerRadius: Size.radiusMd)
-      .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+      .shotPasteFloatingShadow(radius: 5, y: 2)
   }
 }
 

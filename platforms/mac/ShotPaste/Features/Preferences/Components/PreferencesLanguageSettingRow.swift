@@ -22,18 +22,25 @@ struct PreferencesLanguageSettingRow: View {
         ? L10n.PreferencesGeneral.languageRestartHint
         : L10n.PreferencesGeneral.languageDescription
     ) {
-      Picker("", selection: languageSelection) {
-        Text(L10n.PreferencesGeneral.languageSystem).tag("")
-
-        ForEach(languageManager.availableOptions) { option in
-          Text(verbatim: option.displayName)
-            .tag(option.identifier)
+      HStack(spacing: 8) {
+        if isRelaunching {
+          ProgressView()
+            .controlSize(.small)
         }
+
+        Picker("", selection: languageSelection) {
+          Text(L10n.PreferencesGeneral.languageSystem).tag("")
+
+          ForEach(languageManager.availableOptions) { option in
+            Text(verbatim: option.displayName)
+              .tag(option.identifier)
+          }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .frame(minWidth: 140, alignment: .trailing)
+        .disabled(isRelaunching)
       }
-      .labelsHidden()
-      .pickerStyle(.menu)
-      .controlSize(.small)
-      .disabled(isRelaunching)
     }
     .alert(L10n.PreferencesGeneral.languageRelaunchConfirmationTitle, isPresented: $showRelaunchConfirmation) {
       Button(L10n.Common.cancel, role: .cancel) {

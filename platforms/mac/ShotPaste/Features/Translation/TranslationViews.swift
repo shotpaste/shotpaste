@@ -46,6 +46,8 @@ nonisolated enum TranslationViewPresentation {
 
 struct OneShotTranslationControls: View {
   @ObservedObject var coordinator: TranslationSessionCoordinator
+  @ObservedObject private var themeManager = ThemeManager.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let onTranslateFullScreen: () -> Void
   let onTranslateSelection: () -> Void
   let onCopyResult: () -> Void
@@ -62,8 +64,10 @@ struct OneShotTranslationControls: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
           actionButtons
+          Divider()
+            .frame(height: 18)
           languageSelectors
         }
         VStack(alignment: .leading, spacing: 8) {
@@ -73,13 +77,16 @@ struct OneShotTranslationControls: View {
       }
 
       if isRequestInFlight, coordinator.progress != nil {
-        HStack(spacing: 6) {
+        HStack(spacing: 7) {
           ProgressView()
             .controlSize(.small)
           Text(progressTitle)
-            .font(.system(size: 11.5, weight: .medium))
+            .font(ShotPasteTypography.caption)
             .foregroundStyle(ShotPastePalette.secondaryText)
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(ShotPastePalette.surfaceSubtle, in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
         .accessibilityIdentifier("oneshot-translation-progress")
       }
 
@@ -87,72 +94,92 @@ struct OneShotTranslationControls: View {
         phase: coordinator.phase,
         lowConfidenceLineCount: coordinator.lowConfidenceLineCount
       ) {
-        Label(L10n.OneShot.translationLowConfidence, systemImage: "exclamationmark.circle")
-          .font(.system(size: 11.5, weight: .medium))
-          .foregroundStyle(ShotPastePalette.secondaryText)
-          .fixedSize(horizontal: false, vertical: true)
+        ShotPasteCalloutBanner(tone: .warning, message: L10n.OneShot.translationLowConfidence)
+          .frame(maxWidth: 520, alignment: .leading)
           .accessibilityIdentifier("oneshot-translation-low-confidence")
       }
 
       if case .failed(let failure) = coordinator.phase {
-        HStack(spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
           Image(systemName: "exclamationmark.triangle.fill")
-            .foregroundStyle(.orange)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(ShotPastePalette.warning)
           Text(message(for: failure))
-            .font(.system(size: 11.5, weight: .medium))
+            .font(ShotPasteTypography.caption)
+            .foregroundStyle(ShotPastePalette.text)
             .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 4)
           if failure.requiresProviderSettings {
             Button(L10n.OneShot.translationOpenSettings, action: onOpenSettings)
-              .buttonStyle(.borderless)
-              .font(.system(size: 11.5, weight: .semibold))
+              .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: Size.radiusSm, horizontalPadding: 9, minHeight: 24))
+              .font(ShotPasteTypography.caption)
           }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(ShotPastePalette.warningSubtle, in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+        .overlay(
+          RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+            .strokeBorder(ShotPastePalette.warning.opacity(0.28), lineWidth: 1)
+        )
         .frame(maxWidth: 520, alignment: .leading)
       }
     }
-    .padding(9)
+    .padding(10)
     .font(ShotPasteTypography.body)
     .foregroundStyle(ShotPastePalette.text)
     .tint(ShotPastePalette.action)
     .background(ShotPastePanelBackground())
-    .shadow(color: ShotPastePalette.shadow, radius: 9, y: 3)
+    .shotPasteFloatingShadow(radius: 10, y: 4)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: coordinator.phase)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("oneshot-translation-controls")
   }
 
   private var actionButtons: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 7) {
       Button(action: onTranslateFullScreen) {
-        if isRequestInFlight {
-          HStack(spacing: 6) {
-            ProgressView().controlSize(.small)
-            Text(fullScreenTitle)
+        HStack(spacing: 6) {
+          if isRequestInFlight {
+            ProgressView()
+              .controlSize(.mini)
+          } else {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+              .font(.system(size: 11, weight: .semibold))
           }
-        } else {
-          Label(fullScreenTitle, systemImage: "arrow.up.left.and.arrow.down.right")
+          Text(L10n.OneShot.translationFullScreen)
+            .font(ShotPasteTypography.subheadline)
+            .lineLimit(1)
         }
       }
-      .buttonStyle(.borderedProminent)
-      .tint(ShotPastePalette.action)
+      .buttonStyle(ShotPastePillButtonStyle(isProminent: true, cornerRadius: Size.radiusMd, horizontalPadding: 11, minHeight: 32))
       .disabled(isRequestInFlight)
       .accessibilityIdentifier("oneshot-translation-full-screen")
 
       Button(action: onTranslateSelection) {
-        if isRequestInFlight {
-          Label(selectionTitle, systemImage: "hourglass")
-        } else {
-          Label(selectionTitle, systemImage: "selection.pin.in.out")
+        HStack(spacing: 6) {
+          Image(systemName: "selection.pin.in.out")
+            .font(.system(size: 11, weight: .semibold))
+          Text(L10n.OneShot.translationSelection)
+            .font(ShotPasteTypography.subheadline)
+            .lineLimit(1)
         }
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(ShotPastePillButtonStyle(cornerRadius: Size.radiusMd, horizontalPadding: 11, minHeight: 32))
       .disabled(isRequestInFlight)
       .accessibilityIdentifier("oneshot-translation-selection")
 
       if coordinator.phase == .showingResult {
         Button(action: onCopyResult) {
-          Label(L10n.OneShot.translationCopyResult, systemImage: "doc.on.doc")
+          HStack(spacing: 5) {
+            Image(systemName: "doc.on.doc")
+              .font(.system(size: 11, weight: .semibold))
+            Text(L10n.OneShot.translationCopyResult)
+              .font(ShotPasteTypography.subheadline)
+              .lineLimit(1)
+          }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(ShotPastePillButtonStyle(cornerRadius: Size.radiusMd, horizontalPadding: 10, minHeight: 32))
         .accessibilityIdentifier("oneshot-translation-copy-result")
       }
     }
@@ -163,38 +190,44 @@ struct OneShotTranslationControls: View {
       Button {
         showsSourcePicker = true
       } label: {
-        Label(
-          TranslationLanguageCatalog.displayName(for: coordinator.sourceLanguage),
-          systemImage: "chevron.down"
-        )
-        .labelStyle(.titleAndIcon)
-        .lineLimit(1)
+        HStack(spacing: 5) {
+          Text(TranslationLanguageCatalog.displayName(for: coordinator.sourceLanguage))
+            .font(ShotPasteTypography.subheadline)
+            .lineLimit(1)
+          Image(systemName: "chevron.down")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(ShotPastePalette.secondaryText)
+        }
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(ShotPastePillButtonStyle(cornerRadius: Size.radiusMd, horizontalPadding: 10, minHeight: 32))
       .disabled(isRequestInFlight)
       .popover(isPresented: $showsSourcePicker, arrowEdge: .bottom) {
         sourcePicker
+          .preferredColorScheme(themeManager.systemAppearance)
       }
       .accessibilityIdentifier("oneshot-translation-source-language")
 
       Image(systemName: "arrow.right")
-        .font(.system(size: 12, weight: .semibold))
+        .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(ShotPastePalette.secondaryText)
 
       Button {
         showsTargetPicker = true
       } label: {
-        Label(
-          TranslationLanguageCatalog.displayName(for: coordinator.targetLanguage),
-          systemImage: "chevron.down"
-        )
-        .labelStyle(.titleAndIcon)
-        .lineLimit(1)
+        HStack(spacing: 5) {
+          Text(TranslationLanguageCatalog.displayName(for: coordinator.targetLanguage))
+            .font(ShotPasteTypography.subheadline)
+            .lineLimit(1)
+          Image(systemName: "chevron.down")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(ShotPastePalette.secondaryText)
+        }
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(ShotPastePillButtonStyle(cornerRadius: Size.radiusMd, horizontalPadding: 10, minHeight: 32))
       .disabled(isRequestInFlight)
       .popover(isPresented: $showsTargetPicker, arrowEdge: .bottom) {
         targetPicker
+          .preferredColorScheme(themeManager.systemAppearance)
       }
       .accessibilityIdentifier("oneshot-translation-target-language")
     }
@@ -202,51 +235,76 @@ struct OneShotTranslationControls: View {
 
   private var sourcePicker: some View {
     VStack(alignment: .leading, spacing: 8) {
-      TextField(L10n.OneShot.translationSearchLanguage, text: $sourceQuery)
-        .textFieldStyle(.roundedBorder)
-        .accessibilityIdentifier("oneshot-translation-source-search")
-
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 2) {
-          ForEach(filteredSourceOptions) { option in
-            Button {
-              coordinator.sourceLanguage = option
-              showsSourcePicker = false
-              sourceQuery = ""
-            } label: {
-              languageRow(
-                title: TranslationLanguageCatalog.displayName(for: option),
-                selected: coordinator.sourceLanguage == option
-              )
-            }
-            .buttonStyle(.plain)
+      HStack(spacing: 6) {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(ShotPastePalette.secondaryText)
+        TextField(L10n.OneShot.translationSearchLanguage, text: $sourceQuery)
+          .textFieldStyle(.plain)
+          .font(ShotPasteTypography.subheadline)
+          .accessibilityIdentifier("oneshot-translation-source-search")
+        if !sourceQuery.isEmpty {
+          Button {
+            sourceQuery = ""
+          } label: {
+            Image(systemName: "xmark.circle.fill")
+              .font(.system(size: 11))
+              .foregroundStyle(ShotPastePalette.secondaryText)
           }
+          .buttonStyle(.plain)
         }
       }
-      .frame(maxHeight: 260)
+      .padding(.horizontal, 8)
+      .frame(height: 28)
+      .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(ShotPastePalette.border, lineWidth: 1)
+      )
+
+      if filteredSourceOptions.isEmpty {
+        Text(L10n.PreferencesHistory.noMatches)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
+          .frame(maxWidth: .infinity, alignment: .center)
+          .padding(.vertical, 20)
+      } else {
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 2) {
+            ForEach(filteredSourceOptions) { option in
+              TranslationLanguageOptionRow(
+                title: TranslationLanguageCatalog.displayName(for: option),
+                selected: coordinator.sourceLanguage == option
+              ) {
+                coordinator.sourceLanguage = option
+                showsSourcePicker = false
+                sourceQuery = ""
+              }
+            }
+          }
+        }
+        .frame(maxHeight: 260)
+      }
     }
     .padding(10)
-    .frame(width: 230)
+    .frame(width: 236)
   }
 
   private var targetPicker: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 2) {
         ForEach(TranslationLanguageCatalog.targetOptions) { option in
-          Button {
+          TranslationLanguageOptionRow(
+            title: TranslationLanguageCatalog.displayName(for: option),
+            selected: coordinator.targetLanguage == option
+          ) {
             coordinator.targetLanguage = option
             showsTargetPicker = false
-          } label: {
-            languageRow(
-              title: TranslationLanguageCatalog.displayName(for: option),
-              selected: coordinator.targetLanguage == option
-            )
           }
-          .buttonStyle(.plain)
         }
       }
     }
-    .frame(width: 230, height: 260)
+    .frame(width: 236, height: 260)
     .padding(10)
   }
 
@@ -259,46 +317,47 @@ struct OneShotTranslationControls: View {
     }
   }
 
-  private func languageRow(title: String, selected: Bool) -> some View {
-    HStack {
-      Text(title)
-        .font(.system(size: 13))
-      Spacer(minLength: 16)
-      if selected {
-        Image(systemName: "checkmark")
-          .font(.system(size: 11, weight: .semibold))
-      }
-    }
-    .padding(.horizontal, 8)
-    .padding(.vertical, 6)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .contentShape(Rectangle())
-    .foregroundStyle(selected ? .white : ShotPastePalette.text)
-    .background(selected ? ShotPastePalette.action : .clear, in: RoundedRectangle(cornerRadius: Size.radiusMd))
-  }
-
-  private var fullScreenTitle: String {
-    if isRequestInFlight {
-      return progressTitle
-    }
-    return coordinator.phase == .showingResult
-      ? L10n.OneShot.translationTranslated : L10n.OneShot.translationFullScreen
-  }
-
-  private var selectionTitle: String {
-    if isRequestInFlight {
-      return progressTitle
-    }
-    return coordinator.phase == .showingResult
-      ? L10n.OneShot.translationTranslated : L10n.OneShot.translationSelection
-  }
-
   private var progressTitle: String {
     TranslationViewPresentation.progressTitle(for: coordinator.progress)
   }
 
   private func message(for failure: TranslationFailure) -> String {
     TranslationViewPresentation.failureMessage(for: failure)
+  }
+}
+
+private struct TranslationLanguageOptionRow: View {
+  let title: String
+  let selected: Bool
+  let action: () -> Void
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var isHovering = false
+
+  var body: some View {
+    Button(action: action) {
+      HStack {
+        Text(title)
+          .font(ShotPasteTypography.body)
+        Spacer(minLength: 16)
+        if selected {
+          Image(systemName: "checkmark")
+            .font(.system(size: 11, weight: .semibold))
+        }
+      }
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+      .foregroundStyle(selected ? .white : ShotPastePalette.text)
+      .background(
+        selected ? ShotPastePalette.action : (isHovering ? ShotPastePalette.hover : .clear),
+        in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+      )
+    }
+    .buttonStyle(.plain)
+    .onHover { isHovering = $0 }
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
   }
 }
 
@@ -323,6 +382,7 @@ struct TranslationResultBlockView: View {
   }
 
   var body: some View {
+    let cornerRadius = min(8, max(3, frame.height * 0.16))
     Text(block.translatedText)
       .font(.system(size: block.fontSize, weight: .semibold))
       .multilineTextAlignment(textAlignment)
@@ -332,13 +392,22 @@ struct TranslationResultBlockView: View {
       // translation even when a very long value cannot fit visually.
       .lineLimit(nil)
       .minimumScaleFactor(0.54)
+      .padding(.horizontal, 4)
+      .padding(.vertical, 2)
       .frame(width: max(1, frame.width), height: max(1, frame.height), alignment: alignment)
-      .padding(4)
       .background(
-        RoundedRectangle(cornerRadius: min(8, max(3, frame.height * 0.16)), style: .continuous)
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
           .fill(
             block.usesLightBackground
-              ? Color.white.opacity(0.88) : Color.black.opacity(0.84)
+              ? Color.white.opacity(0.9) : Color.black.opacity(0.84)
+          )
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+          .strokeBorder(
+            block.usesLightBackground
+              ? Color.black.opacity(0.08) : Color.white.opacity(0.14),
+            lineWidth: 0.75
           )
       )
       .rotationEffect(

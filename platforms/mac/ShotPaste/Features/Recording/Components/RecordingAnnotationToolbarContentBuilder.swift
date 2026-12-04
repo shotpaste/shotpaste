@@ -41,6 +41,7 @@ enum AnnotationToolbarContentBuilder {
     effect.blendingMode = .behindWindow
     effect.wantsLayer = true
     effect.layer?.cornerRadius = ToolbarConstants.toolbarCornerRadius
+    effect.layer?.cornerCurve = .continuous
     effect.layer?.masksToBounds = true
 
     hosting.layer?.backgroundColor = .clear

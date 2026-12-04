@@ -64,7 +64,11 @@ final class QuickAccessPanelController {
     let hostingView = NSHostingView(rootView: content)
     hostingView.frame = NSRect(origin: .zero, size: size)
     panel.contentView = hostingView
-    panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+    panel.updatePassthroughRegion(
+      itemCount: visibleItemCount,
+      scale: overlayScale,
+      isTopAligned: position.isTopSide
+    )
 
     self.panel = panel
 
@@ -78,12 +82,12 @@ final class QuickAccessPanelController {
         panel.animator().alphaValue = 1
       }
     } else {
-      // Slide-in from off-screen
+      // Slide-in from off-screen with gentle fade
       let offscreenOrigin = position.offscreenOrigin(for: size, on: screen, padding: padding)
       let offscreenFrame = NSRect(origin: offscreenOrigin, size: size)
 
       panel.setFrame(offscreenFrame, display: false)
-      panel.alphaValue = 1
+      panel.alphaValue = 0
       panel.orderFrontRegardless()
 
       runTransition(
@@ -94,11 +98,14 @@ final class QuickAccessPanelController {
             controlPoints: 0.22, 1.0, 0.36, 1.0 // Custom spring-like curve
           )
           panel.animator().setFrame(targetFrame, display: true)
+          panel.animator().alphaValue = 1
         },
         completion: { [weak self] in
+          guard let self else { return }
           panel.updatePassthroughRegion(
-            itemCount: self?.visibleItemCount ?? 0,
-            scale: self?.overlayScale ?? 1
+            itemCount: visibleItemCount,
+            scale: overlayScale,
+            isTopAligned: position.isTopSide
           )
         }
       )
@@ -110,7 +117,11 @@ final class QuickAccessPanelController {
   func updateInteractionMetrics(itemCount: Int, scale: CGFloat) {
     visibleItemCount = itemCount
     overlayScale = scale
-    panel?.updatePassthroughRegion(itemCount: itemCount, scale: scale)
+    panel?.updatePassthroughRegion(
+      itemCount: itemCount,
+      scale: scale,
+      isTopAligned: position.isTopSide
+    )
   }
 
   /// Update panel position on screen
@@ -126,7 +137,11 @@ final class QuickAccessPanelController {
     let origin = position.calculateOrigin(for: size, on: screen, padding: padding)
     let targetFrame = NSRect(origin: origin, size: size)
     panel.setFrame(targetFrame, display: true, animate: false)
-    panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+    panel.updatePassthroughRegion(
+      itemCount: visibleItemCount,
+      scale: overlayScale,
+      isTopAligned: position.isTopSide
+    )
   }
 
   /// Hide panel with slide-out animation
@@ -181,7 +196,7 @@ final class QuickAccessPanelController {
         animations: { context in
           context.timingFunction = CAMediaTimingFunction(name: .easeIn)
           panel.animator().setFrame(offscreenFrame, display: true)
-          panel.animator().alphaValue = 0.5
+          panel.animator().alphaValue = 0
         },
         completion: { [weak self] in
           panel.close()
@@ -232,16 +247,24 @@ final class QuickAccessPanelController {
 
     if reduceMotion {
       panel.setFrameOrigin(origin)
-      panel.updatePassthroughRegion(itemCount: visibleItemCount, scale: overlayScale)
+      panel.updatePassthroughRegion(
+        itemCount: visibleItemCount,
+        scale: overlayScale,
+        isTopAligned: position.isTopSide
+      )
     } else {
       NSAnimationContext.runAnimationGroup { context in
-        context.duration = 0.3
+        context.duration = 0.28
         context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         panel.animator().setFrameOrigin(origin)
       } completionHandler: { [weak self] in
         MainActor.assumeIsolated {
           guard let self else { return }
-          panel.updatePassthroughRegion(itemCount: self.visibleItemCount, scale: self.overlayScale)
+          panel.updatePassthroughRegion(
+            itemCount: self.visibleItemCount,
+            scale: self.overlayScale,
+            isTopAligned: self.position.isTopSide
+          )
         }
       }
     }

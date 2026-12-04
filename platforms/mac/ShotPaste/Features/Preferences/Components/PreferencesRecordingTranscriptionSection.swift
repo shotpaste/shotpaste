@@ -41,12 +41,13 @@ struct RecordingTranscriptionSettingsSection: View {
     Section(L10n.CloudTranscription.title) {
       SettingRow(icon: "waveform", title: L10n.CloudTranscription.accountTitle,
                  description: L10n.CloudTranscription.credentialsNote) {
-        Label(statusTitle,
-              systemImage: isReady ? "checkmark.circle.fill" : "circle.dashed")
-          .font(.caption)
-          .foregroundStyle(isReady ? Color.green : Color.secondary)
-          .accessibilityValue(statusTitle)
-          .accessibilityIdentifier("ai-transcription-status")
+        StatusBadge(
+          label: statusTitle,
+          systemImage: isReady ? "checkmark.circle.fill" : "circle.dashed",
+          tint: isReady ? ShotPastePalette.success : ShotPastePalette.secondaryText
+        )
+        .accessibilityValue(statusTitle)
+        .accessibilityIdentifier("ai-transcription-status")
       }
 
       credentialRow(L10n.CloudTranscription.speechKey, text: $speechKey, saved: savedCredentials?.speechKey,
@@ -57,11 +58,12 @@ struct RecordingTranscriptionSettingsSection: View {
                     identifier: "ai-transcription-secret-key")
 
       VStack(alignment: .leading, spacing: 8) {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
           Button(hasChanges ? L10n.CloudTranscription.saveAndTest : L10n.CloudTranscription.testConnection) {
             perform { try await saveAndConnect() }
           }
           .buttonStyle(.borderedProminent)
+          .controlSize(.small)
           .disabled(busy || !canSave)
           .accessibilityIdentifier("ai-transcription-connect")
           Button(L10n.Common.save) {
@@ -70,21 +72,23 @@ struct RecordingTranscriptionSettingsSection: View {
               message = isReady ? L10n.CloudTranscription.ready : L10n.CloudTranscription.saved
             }
           }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
           .disabled(busy || !canSave || !hasChanges)
           .accessibilityIdentifier("ai-transcription-save")
           if busy { ProgressView().controlSize(.small) }
         }
         Text(L10n.CloudTranscription.setupNote)
-          .font(.caption).foregroundStyle(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
         if !message.isEmpty {
-          Text(message).font(.caption)
-            .foregroundStyle(failed ? Color.orange : Color.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+          ShotPasteCalloutBanner(tone: failed ? .error : .info, message: message)
             .textSelection(.enabled)
             .accessibilityIdentifier("ai-transcription-message")
         }
       }
+      .padding(.vertical, 2)
 
       DisclosureGroup(L10n.CloudTranscription.advanced) {
         Toggle(L10n.CloudTranscription.existingStorage, isOn: $useExistingStorage)
