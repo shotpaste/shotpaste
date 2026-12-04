@@ -349,15 +349,20 @@ private struct TranslationLanguageOptionRow: View {
       .padding(.vertical, 6)
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
-      .foregroundStyle(selected ? .white : ShotPastePalette.text)
+      .foregroundStyle(selected ? Color.white : ShotPastePalette.text)
       .background(
-        selected ? ShotPastePalette.action : (isHovering ? ShotPastePalette.hover : .clear),
+        rowBackgroundColor,
         in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
       )
     }
     .buttonStyle(.plain)
     .onHover { isHovering = $0 }
     .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+  }
+
+  private var rowBackgroundColor: Color {
+    if selected { return ShotPastePalette.action }
+    return isHovering ? ShotPastePalette.hover : .clear
   }
 }
 
@@ -381,12 +386,37 @@ struct TranslationResultBlockView: View {
     }
   }
 
+  private var cornerRadius: CGFloat {
+    min(8, max(3, frame.height * 0.16))
+  }
+
+  private var blockShape: RoundedRectangle {
+    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+  }
+
+  private var foregroundColor: Color {
+    block.usesLightBackground ? Color.black : Color.white
+  }
+
+  private var backgroundColor: Color {
+    block.usesLightBackground ? Color.white.opacity(0.9) : Color.black.opacity(0.84)
+  }
+
+  private var borderColor: Color {
+    block.usesLightBackground ? Color.black.opacity(0.08) : Color.white.opacity(0.14)
+  }
+
+  private var rotationAngle: Angle {
+    let degrees = block.direction == .vertical && block.rotationDegrees == 0
+      ? 90 : block.rotationDegrees
+    return .degrees(degrees)
+  }
+
   var body: some View {
-    let cornerRadius = min(8, max(3, frame.height * 0.16))
     Text(block.translatedText)
       .font(.system(size: block.fontSize, weight: .semibold))
       .multilineTextAlignment(textAlignment)
-      .foregroundStyle(block.usesLightBackground ? Color.black : Color.white)
+      .foregroundStyle(foregroundColor)
       // Keep the complete value available to the local layout while the
       // fixed frame/overlay clip bounds it. The hover help remains the full
       // translation even when a very long value cannot fit visually.
@@ -395,27 +425,9 @@ struct TranslationResultBlockView: View {
       .padding(.horizontal, 4)
       .padding(.vertical, 2)
       .frame(width: max(1, frame.width), height: max(1, frame.height), alignment: alignment)
-      .background(
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-          .fill(
-            block.usesLightBackground
-              ? Color.white.opacity(0.9) : Color.black.opacity(0.84)
-          )
-      )
-      .overlay(
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-          .strokeBorder(
-            block.usesLightBackground
-              ? Color.black.opacity(0.08) : Color.white.opacity(0.14),
-            lineWidth: 0.75
-          )
-      )
-      .rotationEffect(
-        .degrees(
-          block.direction == .vertical && block.rotationDegrees == 0
-            ? 90 : block.rotationDegrees
-        )
-      )
+      .background(blockShape.fill(backgroundColor))
+      .overlay(blockShape.strokeBorder(borderColor, lineWidth: 0.75))
+      .rotationEffect(rotationAngle)
       .position(x: frame.midX, y: frame.midY)
       .help(block.translatedText)
       .accessibilityLabel(block.translatedText)
