@@ -13,6 +13,7 @@ import Foundation
 final class QuickAccessPanel: NSPanel {
   private var visibleItemCount = 0
   private var overlayScale: CGFloat = 1
+  private var isTopAligned = false
   private var localMouseMonitor: Any?
   private var globalMouseMonitor: Any?
   private var isMouseInteractionActive = false
@@ -86,9 +87,10 @@ final class QuickAccessPanel: NSPanel {
     installMouseMonitors()
   }
 
-  func updatePassthroughRegion(itemCount: Int, scale: CGFloat) {
+  func updatePassthroughRegion(itemCount: Int, scale: CGFloat, isTopAligned: Bool = false) {
     visibleItemCount = max(0, itemCount)
     overlayScale = max(0.1, scale)
+    self.isTopAligned = isTopAligned
     refreshMousePassthrough()
   }
 
@@ -100,9 +102,10 @@ final class QuickAccessPanel: NSPanel {
       scale: overlayScale,
       panelHeight: frame.height
     )
+    let originY = isTopAligned ? (frame.maxY - activeHeight) : frame.minY
     let interactiveRect = NSRect(
       x: frame.minX,
-      y: frame.minY,
+      y: originY,
       width: frame.width,
       height: activeHeight
     )

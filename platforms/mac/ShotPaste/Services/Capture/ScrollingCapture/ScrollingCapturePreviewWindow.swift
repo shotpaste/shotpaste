@@ -38,10 +38,11 @@ final class ScrollingCapturePreviewWindow: NSPanel {
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
 
     imageView.wantsLayer = true
-    imageView.layer?.cornerRadius = 2
+    imageView.layer?.cornerRadius = Size.radiusMd
+    imageView.layer?.cornerCurve = .continuous
     imageView.layer?.masksToBounds = true
     imageView.layer?.borderWidth = 1
-    imageView.layer?.borderColor = NSColor.white.withAlphaComponent(0.22).cgColor
+    imageView.layer?.borderColor = ShotPastePalette.nsBorder.cgColor
     contentView = imageView
 
     modelObservation = Publishers.CombineLatest(

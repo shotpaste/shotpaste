@@ -42,14 +42,13 @@ struct QuickAccessSettingsView: View {
           description: L10n.PreferencesQuickAccess.overlaySizeDescription
         ) {
           HStack(spacing: 8) {
-            Text(verbatim: "S")
-              .font(.caption)
-              .foregroundColor(.secondary)
             Slider(value: $manager.overlayScale.stepped(by: 0.25, in: 0.75 ... 1.5), in: 0.75 ... 1.5)
-              .frame(width: 100)
-            Text(verbatim: "L")
-              .font(.caption)
-              .foregroundColor(.secondary)
+              .frame(width: 120)
+            Text("\(Int((manager.overlayScale * 100).rounded()))%")
+              .font(ShotPasteTypography.monoSmall)
+              .frame(width: 42, alignment: .trailing)
+              .monospacedDigit()
+              .foregroundStyle(ShotPastePalette.secondaryText)
           }
         }
       }
@@ -96,26 +95,22 @@ struct QuickAccessSettingsView: View {
         }
 
         if manager.autoDismissEnabled {
-          HStack(spacing: 12) {
-            Image(systemName: "clock")
-              .font(.title2)
-              .foregroundColor(.secondary)
-              .frame(width: 28)
+          SettingRow(
+            icon: "clock",
+            title: L10n.PreferencesQuickAccess.closeAfter,
+            description: nil
+          ) {
+            HStack(spacing: 8) {
+              Slider(value: $manager.autoDismissDelay.stepped(by: 1, in: 3 ... 30), in: 3 ... 30)
+                .frame(width: 120)
 
-            Text(L10n.PreferencesQuickAccess.closeAfter)
-              .fontWeight(.medium)
-
-            Spacer()
-
-            Slider(value: $manager.autoDismissDelay.stepped(by: 1, in: 3 ... 30), in: 3 ... 30)
-              .frame(width: 120)
-
-            Text("\(Int(manager.autoDismissDelay))s")
-              .frame(width: 35)
-              .monospacedDigit()
-              .foregroundColor(.secondary)
+              Text("\(Int(manager.autoDismissDelay))s")
+                .font(ShotPasteTypography.monoSmall)
+                .frame(width: 38, alignment: .trailing)
+                .monospacedDigit()
+                .foregroundStyle(ShotPastePalette.secondaryText)
+            }
           }
-          .padding(.vertical, 4)
         }
 
         if manager.autoDismissEnabled {

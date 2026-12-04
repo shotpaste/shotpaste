@@ -59,9 +59,10 @@ struct QuickAccessCardView: View {
         pinIndicator
       }
 
-      // Duration badge (videos only, bottom-right)
-      if let duration = item.formattedDuration {
+      // Duration badge (videos/audio only, hidden while hovered so it never collides with corner actions)
+      if let duration = item.formattedDuration, !isHovering {
         durationBadge(duration)
+          .transition(.opacity)
       }
 
       // Processing progress overlay
@@ -77,11 +78,17 @@ struct QuickAccessCardView: View {
         countdownIndicator(progress: countdownProgress)
       }
 
+      // Subtle swipe direction hint pill when actively swiping past initial deadzone
+      if isSwiping, abs(swipeOffset) > 18, let swipeAction = activeSwipeAction {
+        swipeActionHint(for: swipeAction)
+          .transition(.opacity)
+      }
+
       // Hover overlay with staggered buttons (hidden while swiping so it does not
       // visually fight the swipe gesture).
       if isHovering, !isSwiping, canPerformCardActions, hasVisibleOverlayActions {
         hoverOverlay
-          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
+          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
       }
 
       // Corner buttons (only visible on hover and hidden during swipe).
@@ -124,7 +131,7 @@ struct QuickAccessCardView: View {
   private var interactiveCard: some View {
     styledCard
       .onHover { hovering in
-        withAnimation(QuickAccessAnimations.hoverOverlay) {
+        withAnimation(ShotPasteMotion.resolve(QuickAccessAnimations.hoverOverlay, reduceMotion: reduceMotion)) {
           isHovering = hovering
         }
         onHover?(hovering)
@@ -160,12 +167,11 @@ struct QuickAccessCardView: View {
       .onReceive(manager.$items) { updatedItems in
         guard let currentItem = updatedItems.first(where: { $0.id == item.id }) else { return }
         if !currentItem.isWindowOpen, swipeOffset != 0, !isSwiping, !isDismissing {
-          withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
             swipeOffset = 0
           }
         }
       }
-      .animation(reduceMotion ? nil : QuickAccessAnimations.hoverOverlay, value: isHovering)
   }
 
   private var accessibleCard: some View {
@@ -204,17 +210,59 @@ struct QuickAccessCardView: View {
 
   private func countdownIndicator(progress: Double) -> some View {
     let delay = Int(manager.autoDismissDelay.rounded())
-    let progressPercentage = Int(progress * 100)
+    let clamped = min(max(progress, 0), 1)
+    let progressPercentage = Int(clamped * 100)
 
     return VStack(spacing: 0) {
       Spacer()
-      ProgressView(value: progress)
-        .progressViewStyle(.linear)
-        .tint(.white.opacity(0.88))
-        .frame(height: 2)
-        .accessibilityLabel(L10n.PreferencesQuickAccess.closesAfter(delay))
-        .accessibilityValue("\(progressPercentage)%")
+      GeometryReader { proxy in
+        ZStack(alignment: .leading) {
+          Rectangle()
+            .fill(Color.black.opacity(0.35))
+          Capsule()
+            .fill(Color.white.opacity(0.92))
+            .frame(width: max(0, proxy.size.width * clamped))
+        }
+      }
+      .frame(height: 3)
+      .accessibilityLabel(L10n.PreferencesQuickAccess.closesAfter(delay))
+      .accessibilityValue("\(progressPercentage)%")
     }
+    .allowsHitTesting(false)
+  }
+
+  private var activeSwipeAction: QuickAccessActionKind? {
+    let direction: QuickAccessSwipeDirection = swipeOffset > 0 ? .right : .left
+    guard let configured = swipeActionStore.action(for: direction),
+          isActionEnabled(configured) else {
+      return nil
+    }
+    return configured
+  }
+
+  private func swipeActionHint(for action: QuickAccessActionKind) -> some View {
+    let alignment: Alignment = swipeOffset > 0 ? .leading : .trailing
+    let pastThreshold = abs(swipeOffset) >= QuickAccessCardDragPolicy.dismissDistanceThreshold
+    return HStack(spacing: 5) {
+      Image(systemName: actionIcon(for: action))
+        .font(.system(size: 11, weight: .semibold))
+      Text(actionTitle(for: action))
+        .font(ShotPasteTypography.badge)
+        .lineLimit(1)
+    }
+    .foregroundStyle(.white)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 5)
+    .background(
+      Capsule()
+        .fill(
+          action == .delete
+            ? ShotPastePalette.danger.opacity(pastThreshold ? 0.94 : 0.72)
+            : (pastThreshold ? ShotPastePalette.action.opacity(0.94) : Color.black.opacity(0.72))
+        )
+    )
+    .padding(.horizontal, 10)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     .allowsHitTesting(false)
   }
 
@@ -360,7 +408,7 @@ struct QuickAccessCardView: View {
     let velocityThreshold = QuickAccessCardDragPolicy.dismissVelocityThreshold
 
     guard abs(translation) > distanceThreshold || abs(velocity) > velocityThreshold else {
-      withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+      withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
         swipeOffset = 0
       }
       return
@@ -369,7 +417,7 @@ struct QuickAccessCardView: View {
     let direction: QuickAccessSwipeDirection = translation > 0 ? .right : .left
     guard let configuredAction = swipeActionStore.action(for: direction),
           isActionEnabled(configuredAction) else {
-      withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+      withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
         swipeOffset = 0
       }
       return
@@ -380,7 +428,7 @@ struct QuickAccessCardView: View {
 
     if willHideCard {
       let offScreenOffset: CGFloat = translation > 0 ? scaledWidth + 200 : -(scaledWidth + 200)
-      withAnimation(.easeOut(duration: 0.2)) {
+      withAnimation(ShotPasteMotion.resolve(.easeOut(duration: 0.18), reduceMotion: reduceMotion)) {
         swipeOffset = offScreenOffset
         if configuredAction == .dismiss {
           isDismissing = true
@@ -389,7 +437,7 @@ struct QuickAccessCardView: View {
 
       performAction(configuredAction)
     } else {
-      withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+      withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
         swipeOffset = 0
       }
       performAction(configuredAction)
@@ -512,22 +560,16 @@ struct QuickAccessCardView: View {
   }
 
   private func durationBadge(_ duration: String) -> some View {
-    VStack {
-      Spacer()
-      HStack {
-        Spacer()
-        Text(duration)
-          .font(.system(size: 10, weight: .semibold, design: .monospaced))
-          .foregroundColor(ShotPastePalette.text)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 2)
-          .background(
-            RoundedRectangle(cornerRadius: 4)
-              .fill(ShotPastePalette.chrome)
-          )
-          .padding(6)
-      }
-    }
+    Text(duration)
+      .font(ShotPasteTypography.badge)
+      .monospacedDigit()
+      .foregroundStyle(.white)
+      .padding(.horizontal, 7)
+      .padding(.vertical, 3)
+      .background(Color.black.opacity(0.72), in: Capsule())
+      .padding(7)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+      .allowsHitTesting(false)
   }
 
   private var isPinActionOnCard: Bool {
@@ -536,25 +578,30 @@ struct QuickAccessCardView: View {
   }
 
   private var pinIndicator: some View {
-    Image(systemName: "pin.fill")
-      .font(.system(size: 10, weight: .bold))
-      .foregroundColor(.white)
-      .frame(width: 20, height: 20)
-      .background(Circle().fill(ShotPastePalette.action))
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .padding(6)
-      .contentShape(Circle())
-      .onTapGesture {
-        manager.togglePin(id: item.id)
-      }
-      .help(item.isPinned ? L10n.PreferencesQuickAccess.unpinAction : L10n.PreferencesQuickAccess.pinToScreenAction)
+    Button {
+      manager.togglePin(id: item.id)
+    } label: {
+      Image(systemName: "pin.fill")
+        .font(.system(size: 10, weight: .bold))
+        .foregroundColor(.white)
+        .frame(width: 22, height: 22)
+        .background(Circle().fill(ShotPastePalette.action))
+        .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75))
+        .shadow(color: ShotPastePalette.contactShadow, radius: 2, x: 0, y: 1)
+    }
+    .buttonStyle(.plain)
+    .contentShape(Circle())
+    .help(item.isPinned ? L10n.PreferencesQuickAccess.unpinAction : L10n.PreferencesQuickAccess.pinToScreenAction)
+    .accessibilityLabel(item.isPinned ? L10n.PreferencesQuickAccess.unpinAction : L10n.PreferencesQuickAccess.pinToScreenAction)
+    .padding(6)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
   private var hoverOverlay: some View {
     ZStack {
       // Dimming overlay
-      RoundedRectangle(cornerRadius: cornerRadius)
-        .fill(Color.black.opacity(0.4))
+      RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        .fill(Color.black.opacity(0.42))
 
       // Action buttons with stagger effect
       VStack(spacing: 8) {
@@ -583,9 +630,12 @@ struct QuickAccessCardView: View {
       return .opacity
     }
     let stagger = Double(delay) * QuickAccessAnimations.buttonStaggerDelay
-    return .scale(scale: 0.6)
-      .combined(with: .opacity)
-      .animation(QuickAccessAnimations.buttonReveal.delay(stagger))
+    return .asymmetric(
+      insertion: .scale(scale: 0.85)
+        .combined(with: .opacity)
+        .animation(QuickAccessAnimations.buttonReveal.delay(stagger)),
+      removal: .opacity
+    )
   }
 
   private var cornerButtons: some View {
@@ -613,7 +663,8 @@ struct QuickAccessCardView: View {
     QuickAccessIconButton(
       icon: actionIcon(for: action),
       action: { performAction(action) },
-      helpText: actionTitle(for: action)
+      helpText: actionTitle(for: action),
+      isDestructive: action == .delete
     )
     .transition(cornerButtonTransition(delay: delay))
     .padding(6)
@@ -626,9 +677,12 @@ struct QuickAccessCardView: View {
       return .opacity
     }
     let stagger = Double(delay) * QuickAccessAnimations.buttonStaggerDelay
-    return .scale(scale: 0.5)
-      .combined(with: .opacity)
-      .animation(QuickAccessAnimations.buttonReveal.delay(stagger))
+    return .asymmetric(
+      insertion: .scale(scale: 0.78)
+        .combined(with: .opacity)
+        .animation(QuickAccessAnimations.buttonReveal.delay(stagger)),
+      removal: .opacity
+    )
   }
 
   private var quickAccessContextMenuEntries: [QuickAccessContextMenuEntry] {

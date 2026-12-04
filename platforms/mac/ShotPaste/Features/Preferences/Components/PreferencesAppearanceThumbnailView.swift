@@ -2,7 +2,7 @@
 //  PreferencesAppearanceThumbnailView.swift
 //  ShotPaste
 //
-//  Visual thumbnail picker for appearance mode, styled like macOS System Preferences
+//  Visual thumbnail picker for appearance mode, styled with ShotPaste tokens.
 //
 
 import SwiftUI
@@ -13,15 +13,13 @@ struct AppearanceThumbnailView: View {
   let isSelected: Bool
   let action: () -> Void
 
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   private var isDarkPreview: Bool {
     switch mode {
-    case .system:
-      // Show split light/dark for system mode
-      false
-    case .light:
-      false
-    case .dark:
-      true
+    case .system, .light: false
+    case .dark: true
     }
   }
 
@@ -30,26 +28,42 @@ struct AppearanceThumbnailView: View {
       VStack(spacing: 6) {
         thumbnailPreview
           .overlay(
-            RoundedRectangle(cornerRadius: 8)
-              .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 3)
+            RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+              .strokeBorder(
+                borderColor,
+                lineWidth: isSelected ? 2.5 : 1
+              )
           )
-          .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
+          .shadow(
+            color: isSelected ? ShotPastePalette.action.opacity(0.22) : ShotPastePalette.contactShadow,
+            radius: isSelected ? 5 : 2,
+            x: 0,
+            y: isSelected ? 2 : 1
+          )
+          .scaleEffect(isHovering && !reduceMotion ? 1.03 : 1.0)
 
         Text(mode.displayName)
-          .font(.system(size: 10))
-          .foregroundColor(isSelected ? .accentColor : .primary)
+          .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+          .foregroundStyle(isSelected ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
       }
     }
     .buttonStyle(.plain)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isSelected)
+    .onHover { isHovering = $0 }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private var borderColor: Color {
+    if isSelected { return ShotPastePalette.action }
+    return isHovering ? ShotPastePalette.secondaryText.opacity(0.6) : ShotPastePalette.border
   }
 
   @ViewBuilder
   private var thumbnailPreview: some View {
     if mode == .system {
-      // Split view for Auto mode - left light, right dark
       splitThumbnail
     } else {
-      // Single mode thumbnail
       singleThumbnail(isDark: isDarkPreview)
     }
   }
@@ -57,112 +71,87 @@ struct AppearanceThumbnailView: View {
   // MARK: - Split Thumbnail (Auto mode)
 
   private var splitThumbnail: some View {
-    ZStack {
-      HStack(spacing: 0) {
-        // Light half
-        windowPreview(isDark: false)
-          .clipShape(
-            UnevenRoundedRectangle(
-              topLeadingRadius: 8,
-              bottomLeadingRadius: 8,
-              bottomTrailingRadius: 0,
-              topTrailingRadius: 0
-            )
-          )
-
-        // Dark half
-        windowPreview(isDark: true)
-          .clipShape(
-            UnevenRoundedRectangle(
-              topLeadingRadius: 0,
-              bottomLeadingRadius: 0,
-              bottomTrailingRadius: 8,
-              topTrailingRadius: 8
-            )
-          )
-      }
+    HStack(spacing: 0) {
+      windowPreview(isDark: false)
+        .frame(width: 38)
+        .clipped()
+      windowPreview(isDark: true)
+        .frame(width: 38)
+        .clipped()
     }
-    .frame(width: 72, height: 52)
-    .clipShape(RoundedRectangle(cornerRadius: 8))
+    .frame(width: 76, height: 52)
+    .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
   }
 
   // MARK: - Single Thumbnail
 
   private func singleThumbnail(isDark: Bool) -> some View {
     windowPreview(isDark: isDark)
-      .frame(width: 72, height: 52)
-      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .frame(width: 76, height: 52)
+      .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
   }
 
   // MARK: - Window Preview
 
   private func windowPreview(isDark: Bool) -> some View {
     VStack(spacing: 0) {
-      // Title bar with traffic lights
-      HStack(spacing: 4) {
-        // Traffic lights
-        Circle()
-          .fill(Color.red.opacity(0.9))
-          .frame(width: 6, height: 6)
-        Circle()
-          .fill(Color.yellow.opacity(0.9))
-          .frame(width: 6, height: 6)
-        Circle()
-          .fill(Color.green.opacity(0.9))
-          .frame(width: 6, height: 6)
-
+      HStack(spacing: 3.5) {
+        Circle().fill(Color.red.opacity(0.85)).frame(width: 5.5, height: 5.5)
+        Circle().fill(Color.yellow.opacity(0.85)).frame(width: 5.5, height: 5.5)
+        Circle().fill(Color.green.opacity(0.85)).frame(width: 5.5, height: 5.5)
         Spacer()
       }
       .padding(.horizontal, 6)
-      .padding(.vertical, 5)
-      .background(isDark ? Color(white: 0.22) : Color(white: 0.92))
+      .padding(.vertical, 4.5)
+      .background(isDark ? Color(red: 0.16, green: 0.19, blue: 0.25) : Color(red: 0.94, green: 0.95, blue: 0.98))
 
-      // Window content area with mock sidebar and content
       HStack(spacing: 0) {
-        // Sidebar
         VStack(spacing: 3) {
-          ForEach(0 ..< 3, id: \.self) { _ in
+          RoundedRectangle(cornerRadius: 2)
+            .fill(ShotPastePalette.action.opacity(0.85))
+            .frame(height: 4.5)
+          ForEach(0 ..< 2, id: \.self) { _ in
             RoundedRectangle(cornerRadius: 2)
-              .fill(isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.08))
+              .fill(isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.09))
               .frame(height: 4)
           }
           Spacer()
         }
         .padding(4)
         .frame(width: 22)
-        .background(isDark ? Color(white: 0.18) : Color(white: 0.95))
+        .background(isDark ? Color(red: 0.13, green: 0.16, blue: 0.21) : Color(red: 0.97, green: 0.98, blue: 1.0))
 
-        // Content area
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
+          RoundedRectangle(cornerRadius: 2.5)
+            .fill(isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.08))
+            .frame(height: 7)
           RoundedRectangle(cornerRadius: 2)
-            .fill(isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.06))
-            .frame(height: 6)
-          RoundedRectangle(cornerRadius: 2)
-            .fill(isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.04))
-            .frame(height: 4)
+            .fill(isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+            .frame(height: 5)
           Spacer()
         }
         .padding(6)
         .frame(maxWidth: .infinity)
-        .background(isDark ? Color(white: 0.14) : Color.white)
+        .background(isDark ? Color(red: 0.09, green: 0.11, blue: 0.14) : Color.white)
       }
     }
-    .background(isDark ? Color(white: 0.14) : Color.white)
+    .background(isDark ? Color(red: 0.09, green: 0.11, blue: 0.14) : Color.white)
   }
 }
 
 /// Horizontal picker showing all appearance mode thumbnails
 struct AppearanceModePicker: View {
   @Binding var selection: AppearanceMode
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: 12) {
       ForEach(AppearanceMode.allCases) { mode in
         AppearanceThumbnailView(
           mode: mode,
           isSelected: selection == mode
         ) {
-          withAnimation(.easeInOut(duration: 0.15)) {
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
             selection = mode
           }
         }
@@ -178,13 +167,4 @@ struct AppearanceModePicker: View {
   }
   .padding()
   .frame(width: 400)
-}
-
-#Preview("Individual Thumbnails") {
-  HStack(spacing: 20) {
-    AppearanceThumbnailView(mode: .system, isSelected: true) {}
-    AppearanceThumbnailView(mode: .light, isSelected: false) {}
-    AppearanceThumbnailView(mode: .dark, isSelected: false) {}
-  }
-  .padding()
 }

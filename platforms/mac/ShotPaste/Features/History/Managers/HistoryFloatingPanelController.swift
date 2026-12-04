@@ -292,7 +292,16 @@ final class HistoryFloatingPanelController {
     return NSRect(origin: origin, size: size)
   }
 
-  private func transitionFrame(for targetFrame: NSRect, isShowing: Bool) -> NSRect {
+  private func transitionFrame(for targetFrame: NSRect, isShowing _: Bool) -> NSRect {
+    Self.offscreenTransitionFrame(for: targetFrame, position: position)
+  }
+
+  /// Computes the edge-retracted transition frame used for both show-start and hide-end
+  /// so top panels slide down on show / back up on hide and bottom panels slide up on show / back down on hide.
+  static func offscreenTransitionFrame(
+    for targetFrame: NSRect,
+    position: HistoryPanelPosition
+  ) -> NSRect {
     let deltaY: CGFloat = switch position {
     case .topCenter:
       18
@@ -301,9 +310,8 @@ final class HistoryFloatingPanelController {
     case .center:
       -10
     }
-    let direction = isShowing ? deltaY : -deltaY
     var frame = targetFrame
-    frame.origin.y += direction
+    frame.origin.y += deltaY
     return frame
   }
 

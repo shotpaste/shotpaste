@@ -12,25 +12,33 @@ struct AfterCaptureMatrixView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      // Column headers
       HStack(spacing: 12) {
         Spacer()
           .frame(width: 28)
         Spacer()
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
           Text(CaptureType.screenshot.displayName)
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .frame(width: 70)
+            .font(ShotPasteTypography.badge)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(width: 82)
           Text(CaptureType.recording.displayName)
-            .font(.caption2)
-            .foregroundColor(.secondary)
-            .frame(width: 70)
+            .font(ShotPasteTypography.badge)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(width: 82)
         }
       }
-      .padding(.bottom, 4)
+      .padding(.bottom, 8)
 
-      ForEach(AfterCaptureAction.allCases, id: \.self) { action in
+      ForEach(Array(AfterCaptureAction.allCases.enumerated()), id: \.element) { index, action in
+        if index > 0 {
+          Divider()
+            .padding(.leading, 40)
+            .opacity(0.6)
+        }
         actionRow(for: action)
       }
     }
@@ -39,26 +47,34 @@ struct AfterCaptureMatrixView: View {
   private func actionRow(for action: AfterCaptureAction) -> some View {
     HStack(spacing: 12) {
       Image(systemName: iconName(for: action))
-        .font(.title2)
-        .foregroundColor(.secondary)
-        .frame(width: 28)
+        .font(.system(size: 15, weight: .medium))
+        .foregroundStyle(ShotPastePalette.secondaryText)
+        .frame(width: 28, height: 28)
+        .background(
+          ShotPastePalette.surfaceSubtle,
+          in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+        )
+        .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 2) {
         Text(action.displayName)
-          .fontWeight(.medium)
+          .font(ShotPasteTypography.label)
+          .foregroundStyle(ShotPastePalette.text)
         Text(description(for: action))
-          .font(.caption)
-          .foregroundColor(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
       }
+      .layoutPriority(1)
 
-      Spacer()
+      Spacer(minLength: 10)
 
-      HStack(spacing: 16) {
+      HStack(spacing: 12) {
         toggleColumn(captureType: .screenshot, action: action)
         toggleColumn(captureType: .recording, action: action)
       }
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, 6)
   }
 
   private func toggleColumn(captureType: CaptureType, action: AfterCaptureAction) -> some View {
@@ -68,7 +84,7 @@ struct AfterCaptureMatrixView: View {
         action.displayName,
         captureKind: captureType.displayName
       ))
-      .frame(width: 70)
+      .frame(width: 82)
   }
 
   private func iconName(for action: AfterCaptureAction) -> String {

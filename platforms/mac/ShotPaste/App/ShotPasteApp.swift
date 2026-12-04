@@ -30,9 +30,10 @@ struct ShotPasteApp: App {
         preferencesCommand(L10n.Preferences.captureTab, tab: .capture, key: "2")
         preferencesCommand(L10n.Preferences.quickAccessTab, tab: .quickAccess, key: "3")
         preferencesCommand(L10n.Preferences.historyTab, tab: .history, key: "4")
-        preferencesCommand(L10n.Preferences.shortcutsTab, tab: .shortcuts, key: "5")
-        preferencesCommand(L10n.Preferences.permissionsTab, tab: .permissions, key: "6")
-        preferencesCommand(L10n.Preferences.advancedTab, tab: .advanced, key: "7")
+        preferencesCommand(L10n.Agent.tabTitle, tab: .agent, key: "5")
+        preferencesCommand(L10n.Preferences.shortcutsTab, tab: .shortcuts, key: "6")
+        preferencesCommand(L10n.Preferences.permissionsTab, tab: .permissions, key: "7")
+        preferencesCommand(L10n.Preferences.advancedTab, tab: .advanced, key: "8")
       }
     }
   }

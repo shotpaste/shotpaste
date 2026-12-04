@@ -15,12 +15,17 @@ struct HistoryFloatingContentView: View {
   @AppStorage(PreferencesKeys.historyBackgroundStyle) private var backgroundStyle: HistoryBackgroundStyle =
     .defaultStyle
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  @FocusState private var isSearchFocused: Bool
   @State private var selectedId: UUID? = nil
   @State private var expandedSelectedIds: Set<UUID> = []
   @State private var expandedLastSelectedId: UUID?
   @State private var isExpandedGridReady = false
   @State private var expandedGridWarmupTask: Task<Void, Never>?
+  @State private var isTimeFilterHovering = false
+  @State private var isClearSearchHovering = false
   @StateObject private var scrollController = HistoryScrollController()
   @StateObject private var searchViewModel: HistorySearchViewModel
 
@@ -130,20 +135,25 @@ struct HistoryFloatingContentView: View {
   }
 
   private var panelBorder: some View {
-    panelShape
-      .strokeBorder(
-        colorScheme == .dark
-          ? Color.white.opacity(0.1)
-          : Color.white.opacity(0.72),
-        lineWidth: 1
-      )
+    ZStack {
+      panelShape
+        .strokeBorder(
+          colorSchemeContrast == .increased
+            ? ShotPastePalette.secondaryText
+            : ShotPastePalette.border,
+          lineWidth: colorSchemeContrast == .increased ? 1.5 : 1
+        )
+      panelShape
+        .inset(by: 0.75)
+        .strokeBorder(ShotPastePalette.innerHighlight, lineWidth: 0.75)
+    }
   }
 
   // MARK: - History Grid
 
   private var expandedContent: some View {
     ZStack(alignment: .bottom) {
-      VStack(spacing: 18) {
+      VStack(spacing: 16) {
         expandedHeader
 
         if expandedRecords.isEmpty {
@@ -159,13 +169,17 @@ struct HistoryFloatingContentView: View {
         expandedSelectionBar
       }
     }
+    .animation(
+      ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion),
+      value: expandedSelectedRecords.isEmpty
+    )
     .padding(.horizontal, 20)
     .padding(.top, 18)
     .padding(.bottom, 20)
   }
 
   private var expandedHeader: some View {
-    HStack(alignment: .center, spacing: 12) {
+    HStack(alignment: .center, spacing: 10) {
       expandedTypeFilters
         .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
@@ -178,18 +192,14 @@ struct HistoryFloatingContentView: View {
   }
 
   private var expandedTypeFilters: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 6) {
       ForEach(Array(captureTypeFilters.enumerated()), id: \.offset) { _, filter in
         selectionPill(
           title: filter.title,
           isSelected: manager.expandedFilter == filter.type,
           count: nil,
-          horizontalPadding: 12,
-          verticalPadding: 8,
-          fontSize: 11,
-          minWidth: expandedTypeFilterMinWidth(for: filter.type),
           action: {
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.9)) {
+            withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
               manager.expandedFilter = filter.type
             }
           }
@@ -199,46 +209,84 @@ struct HistoryFloatingContentView: View {
   }
 
   private var expandedSearchBar: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 7) {
       Image(systemName: "magnifyingglass")
         .font(.system(size: 12, weight: .semibold))
-        .foregroundColor(.secondary.opacity(0.9))
+        .foregroundStyle(isSearchFocused ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
 
       TextField(L10n.PreferencesHistory.searchCaptures, text: $manager.searchText)
         .textFieldStyle(.plain)
-        .font(.system(size: 12, weight: .medium))
+        .font(ShotPasteTypography.subheadline)
+        .focused($isSearchFocused)
 
       if !manager.searchText.isEmpty {
         Button(action: { manager.searchText = "" }) {
           Image(systemName: "xmark.circle.fill")
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundColor(.secondary.opacity(0.8))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(isClearSearchHovering ? ShotPastePalette.text : ShotPastePalette.secondaryText)
         }
         .buttonStyle(.plain)
+        .onHover { isClearSearchHovering = $0 }
+        .help(L10n.PreferencesHistory.clearSelection)
+        .accessibilityLabel(L10n.PreferencesHistory.clearSelection)
       }
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 9)
-    .frame(width: 238)
+    .padding(.horizontal, 12)
+    .frame(width: 232, height: 32)
     .background(chromeSurfaceFill, in: Capsule())
     .overlay(
       Capsule()
-        .stroke(chromeSurfaceBorder, lineWidth: 1)
+        .strokeBorder(
+          isSearchFocused ? ShotPastePalette.accent : chromeSurfaceBorder,
+          lineWidth: isSearchFocused ? 1.5 : 1
+        )
     )
-    .shadow(color: chromeSurfaceShadow, radius: 7, x: 0, y: 3)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isSearchFocused)
   }
 
   private var expandedTimeFilterMenu: some View {
-    Picker(selection: $manager.expandedTimeFilter) {
+    Menu {
       ForEach(HistoryFloatingTimeFilter.allCases) { filter in
-        Text(filter.title).tag(filter)
+        Button {
+          manager.expandedTimeFilter = filter
+        } label: {
+          if manager.expandedTimeFilter == filter {
+            Label(filter.title, systemImage: "checkmark")
+          } else {
+            Text(filter.title)
+          }
+        }
       }
     } label: {
-      Image(systemName: "calendar")
+      HStack(spacing: 5) {
+        Image(systemName: "calendar")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(ShotPastePalette.secondaryText)
+        Text(manager.expandedTimeFilter.title)
+          .font(ShotPasteTypography.caption)
+          .fontWeight(.semibold)
+          .foregroundStyle(ShotPastePalette.text)
+          .lineLimit(1)
+        Image(systemName: "chevron.down")
+          .font(.system(size: 9, weight: .bold))
+          .foregroundStyle(ShotPastePalette.secondaryText)
+      }
+      .padding(.horizontal, 11)
+      .frame(height: 32)
+      .background(
+        isTimeFilterHovering ? AnyShapeStyle(ShotPastePalette.hover) : chromeSurfaceFill,
+        in: Capsule()
+      )
+      .overlay(
+        Capsule()
+          .strokeBorder(chromeSurfaceBorder, lineWidth: 1)
+      )
     }
-    .pickerStyle(.menu)
-    .controlSize(.small)
-    .frame(minWidth: 108)
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .onHover { isTimeFilterHovering = $0 }
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isTimeFilterHovering)
     .help(manager.expandedTimeFilter.title)
     .accessibilityLabel(manager.expandedTimeFilter.title)
   }
@@ -252,14 +300,18 @@ struct HistoryFloatingContentView: View {
 
   private var expandedControls: some View {
     HStack(spacing: 6) {
-      controlButton(systemName: "text.bubble", help: L10n.TranscriptionResults.title,
-        size: 34, action: { TranscriptionResultsWindowController.shared.show() })
+      controlButton(
+        systemName: "text.bubble",
+        help: L10n.TranscriptionResults.title,
+        size: 32,
+        action: { TranscriptionResultsWindowController.shared.show() }
+      )
       controlButton(
         systemName: manager.keepsOpen ? "pin.fill" : "pin",
         help: manager.keepsOpen
           ? L10n.PreferencesHistory.stopKeepingOpen
           : L10n.PreferencesHistory.keepOpen,
-        size: 34,
+        size: 32,
         isSelected: manager.keepsOpen,
         action: { manager.keepsOpen.toggle() }
       )
@@ -267,17 +319,16 @@ struct HistoryFloatingContentView: View {
       controlButton(
         systemName: "trash",
         help: L10n.PreferencesHistory.clearHistoryButton,
-        size: 34,
+        size: 32,
         isDestructive: true,
         action: clearAllHistory
       )
       .disabled(store.records.isEmpty)
-      .opacity(store.records.isEmpty ? 0.45 : 1)
 
       controlButton(
         systemName: "xmark",
         help: L10n.Common.close,
-        size: 34,
+        size: 32,
         action: manager.hide
       )
     }
@@ -289,8 +340,11 @@ struct HistoryFloatingContentView: View {
         L10n.PreferencesHistory.selectedCaptures(expandedSelectedRecords.count),
         systemImage: "checkmark.circle.fill"
       )
-      .font(.system(size: 11, weight: .semibold))
-      .foregroundColor(ShotPastePalette.text)
+      .font(ShotPasteTypography.subheadline)
+      .foregroundStyle(ShotPastePalette.accent)
+
+      Divider()
+        .frame(height: 14)
 
       if expandedSelectedRecords.count < expandedRecords.count {
         selectionControlButton(
@@ -314,18 +368,17 @@ struct HistoryFloatingContentView: View {
       )
     }
     .padding(.horizontal, 14)
-    .padding(.vertical, 9)
-    .background(.ultraThinMaterial, in: Capsule())
-    .background(selectionBarTint, in: Capsule())
-    .overlay(
-      Capsule()
-        .stroke(selectionBarBorder, lineWidth: 1)
-    )
-    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.32 : 0.14), radius: 18, x: 0, y: 8)
+    .padding(.vertical, 8)
+    .background(ShotPastePanelBackground(cornerRadius: 999))
+    .shotPasteFloatingShadow(radius: 16, y: 6)
     .fixedSize(horizontal: true, vertical: false)
     .frame(maxWidth: .infinity, alignment: .center)
     .padding(.bottom, 4)
-    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+    .transition(
+      reduceMotion
+        ? .opacity
+        : .opacity.combined(with: .move(edge: .bottom))
+    )
   }
 
   private var expandedGrid: some View {
@@ -357,7 +410,7 @@ struct HistoryFloatingContentView: View {
       }
       .onChange(of: selectedId) { selectedId in
         guard let selectedId else { return }
-        withAnimation(.easeOut(duration: 0.16)) {
+        withAnimation(ShotPasteMotion.resolve(.easeOut(duration: 0.16), reduceMotion: reduceMotion)) {
           proxy.scrollTo(selectedId, anchor: .center)
         }
       }
@@ -374,29 +427,26 @@ struct HistoryFloatingContentView: View {
       LazyVGrid(columns: expandedColumns, spacing: 12) {
         ForEach(0 ..< 8, id: \.self) { _ in
           VStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
               .fill(placeholderFill)
               .aspectRatio(16 / 10, contentMode: .fit)
 
-            VStack(alignment: .leading, spacing: 7) {
-              RoundedRectangle(cornerRadius: 5, style: .continuous)
+            VStack(alignment: .leading, spacing: 6) {
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(placeholderFill)
                 .frame(height: 12)
 
-              HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                  .fill(placeholderFill)
-                  .frame(width: 96, height: 10)
-              }
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(placeholderFill)
+                .frame(width: 92, height: 10)
             }
           }
           .padding(10)
           .background(placeholderCardFill, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
           .overlay(
             RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
-              .stroke(placeholderStroke, lineWidth: 1)
+              .strokeBorder(placeholderStroke, lineWidth: 1)
           )
-          .redacted(reason: .placeholder)
         }
       }
       .padding(.horizontal, 6)
@@ -415,7 +465,10 @@ struct HistoryFloatingContentView: View {
   private var expandedEmptyState: some View {
     HistoryEmptyStateView(
       filter: manager.expandedFilter,
-      hasSearch: !manager.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      hasSearch: !manager.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      onClearSearch: {
+        manager.searchText = ""
+      }
     )
     .padding(.horizontal, 160)
     .padding(.bottom, 6)
@@ -432,21 +485,12 @@ struct HistoryFloatingContentView: View {
     ]
   }
 
-  private var selectedFilterBackground: AnyShapeStyle {
-    AnyShapeStyle(ShotPastePalette.action)
-  }
-
   private var chromeSurfaceFill: AnyShapeStyle {
-    AnyShapeStyle(ShotPastePalette.chrome.opacity(backgroundStyle == .solid ? 1 : 0.94))
+    AnyShapeStyle(ShotPastePalette.chrome.opacity(backgroundStyle == .solid ? 1 : 0.92))
   }
 
   private var chromeSurfaceBorder: Color { ShotPastePalette.border }
-  private var chromeSurfaceShadow: Color { ShotPastePalette.shadow }
-  private var selectionBarTint: Color { ShotPastePalette.chrome }
-  private var selectionBarBorder: Color { ShotPastePalette.border }
-  private var unselectedPillBackground: AnyShapeStyle { AnyShapeStyle(ShotPastePalette.hover) }
   private var pillCountBackground: Color { ShotPastePalette.card }
-  private var controlButtonBackground: AnyShapeStyle { AnyShapeStyle(ShotPastePalette.card) }
   private var placeholderFill: Color { ShotPastePalette.hover }
   private var placeholderCardFill: Color { ShotPastePalette.card }
   private var placeholderStroke: Color { ShotPastePalette.border }
@@ -457,71 +501,64 @@ struct HistoryFloatingContentView: View {
     title: String,
     isSelected: Bool,
     count: Int?,
-    horizontalPadding: CGFloat = 12,
-    verticalPadding: CGFloat = 7,
-    fontSize: CGFloat = 12,
-    minWidth: CGFloat? = nil,
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      HStack(spacing: 8) {
+      HStack(spacing: 6) {
         Text(title)
-          .font(.system(size: fontSize, weight: .semibold))
+          .font(ShotPasteTypography.subheadline)
           .lineLimit(1)
           .fixedSize(horizontal: true, vertical: false)
 
         if let count {
           Text("\(count)")
-            .font(.system(size: max(fontSize - 2, 9), weight: .bold))
+            .font(ShotPasteTypography.badge)
             .padding(.horizontal, 5)
-            .padding(.vertical, 2)
+            .padding(.vertical, 1.5)
             .background(pillCountBackground.opacity(isSelected ? 0.18 : 1), in: Capsule())
         }
       }
-      .foregroundColor(isSelected ? .white : ShotPastePalette.text)
-      .padding(.horizontal, horizontalPadding)
-      .padding(.vertical, verticalPadding)
-      .frame(minWidth: minWidth)
-      .background(isSelected ? selectedFilterBackground : unselectedPillBackground)
-      .overlay(
-        Capsule()
-          .stroke(
-            isSelected
-              ? Color.white.opacity(0.08)
-              : chromeSurfaceBorder.opacity(colorScheme == .dark ? 0.45 : 0.7),
-            lineWidth: 1
-          )
-      )
-      .clipShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(
+      ShotPastePillButtonStyle(
+        isSelected: isSelected,
+        cornerRadius: 999,
+        horizontalPadding: 13,
+        minHeight: 32
+      )
+    )
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   private func controlButton(
     systemName: String,
     help: String,
-    size: CGFloat = 30,
+    size: CGFloat = 32,
     isSelected: Bool = false,
     isDestructive: Bool = false,
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
       Image(systemName: systemName)
-        .font(.system(size: size <= 34 ? 10.5 : 11, weight: .semibold))
-        .frame(width: size, height: size)
-        .background(
-          isSelected
-            ? AnyShapeStyle(Color.accentColor.opacity(0.22))
-            : controlButtonBackground
-        )
-        .foregroundColor(
-          isDestructive
-            ? Color.red
-            : isSelected ? Color.accentColor : Color.primary.opacity(0.86)
-        )
-        .clipShape(Circle())
+        .font(.system(size: 12, weight: .semibold))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(
+      ShotPasteIconButtonStyle(
+        size: size,
+        cornerRadius: size / 2,
+        isSelected: isSelected,
+        isDestructive: isDestructive,
+        isActiveTint: isSelected ? ShotPastePalette.accent : nil
+      )
+    )
+    .background(
+      Circle()
+        .fill(isSelected ? Color.clear : ShotPastePalette.card.opacity(backgroundStyle == .solid ? 1 : 0.85))
+    )
+    .overlay(
+      Circle()
+        .strokeBorder(isSelected ? Color.clear : chromeSurfaceBorder, lineWidth: 1)
+    )
     .help(help)
     .accessibilityLabel(help)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -535,12 +572,19 @@ struct HistoryFloatingContentView: View {
   ) -> some View {
     Button(role: isDestructive ? .destructive : nil, action: action) {
       Label(title, systemImage: systemName)
-        .font(.system(size: 11, weight: .semibold))
+        .font(ShotPasteTypography.caption)
+        .fontWeight(.semibold)
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
     }
-    .buttonStyle(.plain)
-    .foregroundColor(isDestructive ? ShotPastePalette.danger : ShotPastePalette.text)
+    .buttonStyle(
+      ShotPastePillButtonStyle(
+        isDestructive: isDestructive,
+        cornerRadius: 999,
+        horizontalPadding: 10,
+        minHeight: 26
+      )
+    )
   }
 
   private func syncSelectionIfNeeded() {
@@ -672,21 +716,6 @@ struct HistoryFloatingContentView: View {
     }
   }
 
-  private func expandedTypeFilterMinWidth(for filter: CaptureHistoryCategory?) -> CGFloat {
-    switch filter {
-    case .screenshot:
-      108
-    case .scrollingScreenshot:
-      96
-    case .recording:
-      94
-    case .clipboard:
-      88
-    case nil:
-      62
-    }
-  }
-
   private func prefetchExpandedThumbnailsIfNeeded() {
     guard !expandedRecords.isEmpty else { return }
     HistoryThumbnailGenerator.shared.preloadThumbnails(for: Array(expandedRecords.prefix(10)))
@@ -697,14 +726,14 @@ struct HistoryFloatingContentView: View {
 
     prefetchExpandedThumbnailsIfNeeded()
 
-    guard !expandedRecords.isEmpty else {
+    guard expandedRecords.count > 12, !reduceMotion else {
       isExpandedGridReady = true
       return
     }
 
     isExpandedGridReady = false
     expandedGridWarmupTask = Task {
-      try? await Task.sleep(nanoseconds: 140_000_000)
+      try? await Task.sleep(nanoseconds: 90_000_000)
       guard !Task.isCancelled else { return }
       await MainActor.run {
         isExpandedGridReady = true

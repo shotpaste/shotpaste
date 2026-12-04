@@ -214,12 +214,13 @@ private final class QuickAccessPinWindowController {
   }
 
   private func tickZoomAnimation() {
+    let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let diff = targetZoomFactor - state.zoomFactor
-    if abs(diff) < 0.001 {
+    if reduceMotion || abs(diff) < 0.001 {
       state.updateZoomFactor(targetZoomFactor)
       stopZoomAnimationLoop()
     } else {
-      state.updateZoomFactor(state.zoomFactor + diff * 0.2)
+      state.updateZoomFactor(state.zoomFactor + diff * 0.24)
     }
     resize(to: state.displaySize, animated: false)
   }
@@ -228,7 +229,8 @@ private final class QuickAccessPinWindowController {
     stopZoomAnimationLoop()
     targetZoomFactor = state.zoomFactor
     syncSizingForCurrentScreen()
-    resize(to: state.displaySize, animated: animated)
+    let shouldAnimate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    resize(to: state.displaySize, animated: shouldAnimate)
   }
 
   private func syncSizingForCurrentScreen() {

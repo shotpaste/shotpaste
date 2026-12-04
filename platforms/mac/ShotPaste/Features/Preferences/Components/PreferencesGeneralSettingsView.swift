@@ -15,10 +15,10 @@ struct GeneralSettingsView: View {
   @AppStorage(PreferencesKeys.showMenuBarIcon) private var showMenuBarIcon = true
   @AppStorage(PreferencesKeys.exportLocation) private var exportLocation = ""
   @AppStorage(PreferencesKeys.checkForUpdatesAutomatically) private var checkForUpdatesAutomatically = true
-  @Environment(\.openWindow) private var openWindow
   @ObservedObject private var themeManager = ThemeManager.shared
   @ObservedObject private var updateManager = AppUpdateManager.shared
   @ObservedObject private var mcpServer = ShotPasteMCPServer.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @State private var startAtLogin = LoginItemManager.isEnabled
   @State private var isSynchronizingLoginItemState = false
@@ -34,6 +34,7 @@ struct GeneralSettingsView: View {
         ) {
           Toggle("", isOn: $startAtLogin)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesGeneral.startAtLoginTitle)
             .onChange(of: startAtLogin) { newValue in
               updateLoginItem(requestedEnabled: newValue)
             }
@@ -46,6 +47,7 @@ struct GeneralSettingsView: View {
         ) {
           Toggle("", isOn: $playSounds)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesGeneral.playSoundsTitle)
         }
 
         SettingRow(
@@ -55,6 +57,7 @@ struct GeneralSettingsView: View {
         ) {
           Toggle("", isOn: $showMenuBarIcon)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesGeneral.menuBarIconTitle)
             .onChange(of: showMenuBarIcon) { newValue in
               AppStatusBarController.shared.setMenuBarIconVisible(newValue)
             }
@@ -79,11 +82,20 @@ struct GeneralSettingsView: View {
           title: L10n.PreferencesGeneral.saveLocationTitle,
           description: exportLocationDisplay
         ) {
-          Button(L10n.PreferencesGeneral.chooseButton) {
-            chooseExportLocation()
+          HStack(spacing: 8) {
+            if !exportLocation.isEmpty, !fileAccessManager.hasPersistedExportPermission {
+              StatusBadge(
+                label: L10n.Common.notGranted,
+                systemImage: "exclamationmark.triangle.fill",
+                tint: ShotPastePalette.warning
+              )
+            }
+            Button(L10n.PreferencesGeneral.chooseButton) {
+              chooseExportLocation()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
           }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
         }
       }
 
@@ -95,6 +107,7 @@ struct GeneralSettingsView: View {
         ) {
           Toggle("", isOn: $urlSchemeEnabled)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesAdvanced.urlSchemeTitle)
         }
 
         SettingRow(
@@ -109,14 +122,21 @@ struct GeneralSettingsView: View {
               }
               .buttonStyle(.bordered)
               .controlSize(.small)
+              .transition(.opacity.combined(with: .scale(scale: 0.94)))
             }
 
             Toggle("", isOn: $mcpServerEnabled)
               .labelsHidden()
+              .accessibilityLabel(L10n.PreferencesAdvanced.mcpServerTitle)
               .onChange(of: mcpServerEnabled) { enabled in
                 mcpServer.setEnabled(enabled)
               }
           }
+          .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: mcpServerEnabled)
+        }
+
+        if case .failed(let error) = mcpServer.state {
+          ShotPasteCalloutBanner(tone: .error, message: error)
         }
       }
 
@@ -128,6 +148,7 @@ struct GeneralSettingsView: View {
         ) {
           Toggle("", isOn: $checkForUpdatesAutomatically)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesGeneral.checkAutomaticallyTitle)
         }
 
         SettingRow(
@@ -205,8 +226,8 @@ struct GeneralSettingsView: View {
 
   private var mcpServerDescription: String {
     switch mcpServer.state {
-    case .failed(let error):
-      "\(L10n.PreferencesAdvanced.mcpServerDescription) \(error)"
+    case .failed:
+      L10n.PreferencesAdvanced.mcpServerDescription
     case .stopped, .starting, .running:
       "\(L10n.PreferencesAdvanced.mcpServerDescription) \(mcpServer.endpointURLString)"
     }

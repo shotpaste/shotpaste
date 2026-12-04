@@ -18,154 +18,142 @@ struct HistoryBackdropView: View {
   var body: some View {
     ZStack {
       if compact {
-        switch style {
-        case .hud:
-          ShotPastePalette.chrome
-        case .solid:
-          Color(nsColor: WindowSurfacePalette.backgroundColor(for: themeManager.preferredAppearance))
-        }
+        compactBackdrop
+        compactPreviewOverlay
       } else {
         switch style {
         case .hud:
-          Rectangle().fill(.ultraThinMaterial)
-          Rectangle().fill(ShotPastePalette.chrome.opacity(0.84))
-          Rectangle().fill(hudTint)
-          glow(
-            color: Color.white.opacity(colorScheme == .dark ? 0.06 : 0.38),
-            width: 220,
-            height: 220,
-            x: -170,
-            y: -120
-          )
-          glow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.08 : 0.03),
-            width: 240,
-            height: 240,
-            x: 180,
-            y: 130
-          )
+          // Let the underlying NSVisualEffectView(.hudWindow) breathe cleanly
+          // through a refined adaptive glass tint + top specular sheen.
+          Rectangle().fill(hudGlassTint)
+          Rectangle().fill(hudTopSheen)
         case .solid:
           Color(nsColor: WindowSurfacePalette.backgroundColor(for: themeManager.preferredAppearance))
         }
-
-        if style == .hud {
-          Rectangle()
-            .fill(surfaceTint)
-        }
-      }
-
-      if compact {
-        compactPreviewOverlay
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
   }
 
-  private var hudTint: LinearGradient {
+  private var hudGlassTint: LinearGradient {
     LinearGradient(
       colors: colorScheme == .dark
         ? [
-          Color.white.opacity(0.05),
-          Color.black.opacity(0.12),
-          Color.white.opacity(0.03),
+          Color(red: 0.08, green: 0.10, blue: 0.14).opacity(0.54),
+          Color(red: 0.07, green: 0.09, blue: 0.12).opacity(0.66),
         ]
         : [
-          Color.white.opacity(0.18),
-          Color.black.opacity(0.05),
-          Color.white.opacity(0.12),
+          Color(red: 0.97, green: 0.98, blue: 1.0).opacity(0.64),
+          Color(red: 0.94, green: 0.96, blue: 0.99).opacity(0.74),
         ],
-      startPoint: .topLeading,
-      endPoint: .bottomTrailing
+      startPoint: .top,
+      endPoint: .bottom
     )
   }
 
-  private var surfaceTint: LinearGradient {
+  private var hudTopSheen: LinearGradient {
     LinearGradient(
       colors: [
-        Color.white.opacity(colorScheme == .dark ? 0.05 : 0.24),
+        Color.white.opacity(colorScheme == .dark ? 0.07 : 0.36),
         Color.clear,
-        Color.black.opacity(colorScheme == .dark ? 0.1 : 0.03),
+        Color.black.opacity(colorScheme == .dark ? 0.12 : 0.03),
       ],
-      startPoint: .topLeading,
-      endPoint: .bottomTrailing
+      startPoint: .top,
+      endPoint: .bottom
     )
+  }
+
+  @ViewBuilder
+  private var compactBackdrop: some View {
+    switch style {
+    case .hud:
+      ZStack {
+        // Subtle blurred desktop hint behind frosted glass to clearly distinguish HUD from Solid.
+        LinearGradient(
+          colors: colorScheme == .dark
+            ? [
+              Color(red: 0.11, green: 0.15, blue: 0.24),
+              Color(red: 0.09, green: 0.11, blue: 0.16),
+              Color(red: 0.13, green: 0.14, blue: 0.22),
+            ]
+            : [
+              Color(red: 0.84, green: 0.90, blue: 0.99),
+              Color(red: 0.94, green: 0.96, blue: 1.0),
+              Color(red: 0.88, green: 0.92, blue: 0.98),
+            ],
+          startPoint: .topLeading,
+          endPoint: .bottomTrailing
+        )
+        Rectangle().fill(.ultraThinMaterial)
+        Rectangle().fill(hudGlassTint.opacity(0.7))
+      }
+    case .solid:
+      Color(nsColor: WindowSurfacePalette.backgroundColor(for: themeManager.preferredAppearance))
+    }
   }
 
   private var compactPreviewOverlay: some View {
-    VStack(spacing: 0) {
-      HStack(spacing: 0) {
-        HStack(spacing: 3) {
-          Circle().fill(Color.red.opacity(0.9)).frame(width: 3.5, height: 3.5)
-          Circle().fill(Color.yellow.opacity(0.9)).frame(width: 3.5, height: 3.5)
-          Circle().fill(Color.green.opacity(0.9)).frame(width: 3.5, height: 3.5)
-        }
-        .padding(.leading, 6)
+    VStack(spacing: 5) {
+      // Borderless floating header: filter pills + search capsule + utility dot.
+      HStack(spacing: 3) {
+        Capsule()
+          .fill(ShotPastePalette.action)
+          .frame(width: 12, height: 4.5)
+        Capsule()
+          .fill(previewPillFill)
+          .frame(width: 10, height: 4.5)
+        Capsule()
+          .fill(previewPillFill)
+          .frame(width: 10, height: 4.5)
 
-        Spacer()
+        Spacer(minLength: 2)
 
-        HStack(spacing: 3) {
-          Capsule()
-            .fill(Color.accentColor)
-            .frame(width: 10, height: 5)
-          Capsule()
-            .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
-            .frame(width: 10, height: 5)
-          Capsule()
-            .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
-            .frame(width: 10, height: 5)
-        }
-
-        Spacer()
-
-        Circle()
-          .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
-          .frame(width: 5, height: 5)
-          .padding(.trailing, 6)
-      }
-      .frame(height: 14)
-      .background(previewToolbarFill)
-
-      HStack(spacing: 6) {
-        ForEach(0 ..< 3, id: \.self) { index in
-          RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(previewCardFill.opacity(index == 0 ? 1.0 : 0.68))
-            .frame(width: 16, height: 26)
-            .overlay(
-              RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .stroke(previewWindowStroke, lineWidth: 0.5)
-            )
-        }
+        Capsule()
+          .fill(previewCardFill)
+          .frame(width: 16, height: 4.5)
+          .overlay(
+            Capsule()
+              .stroke(previewWindowStroke, lineWidth: 0.5)
+          )
       }
       .padding(.horizontal, 6)
       .padding(.top, 6)
+
+      // 4-column landscape card grid matching the real floating history layout.
+      VStack(spacing: 4) {
+        ForEach(0 ..< 2, id: \.self) { row in
+          HStack(spacing: 4) {
+            ForEach(0 ..< 4, id: \.self) { col in
+              let isFirst = row == 0 && col == 0
+              RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(previewCardFill.opacity(isFirst ? 1.0 : 0.78))
+                .frame(height: 11)
+                .overlay(
+                  RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .stroke(
+                      isFirst ? ShotPastePalette.accent : previewWindowStroke,
+                      lineWidth: isFirst ? 0.9 : 0.5
+                    )
+                )
+            }
+          }
+        }
+      }
+      .padding(.horizontal, 6)
 
       Spacer(minLength: 0)
     }
   }
 
   private var previewCardFill: Color {
-    colorScheme == .dark ? Color.white.opacity(0.12) : Color.white.opacity(0.78)
+    colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.86)
+  }
+
+  private var previewPillFill: Color {
+    colorScheme == .dark ? Color.white.opacity(0.16) : Color.black.opacity(0.1)
   }
 
   private var previewWindowStroke: Color {
-    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
-  }
-
-  private var previewToolbarFill: Color {
-    colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.04)
-  }
-
-  private func glow(
-    color: Color,
-    width: CGFloat,
-    height: CGFloat,
-    x: CGFloat,
-    y: CGFloat
-  ) -> some View {
-    Ellipse()
-      .fill(color)
-      .frame(width: width, height: height)
-      .blur(radius: compact ? 18 : 90)
-      .offset(x: x, y: y)
+    colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08)
   }
 }

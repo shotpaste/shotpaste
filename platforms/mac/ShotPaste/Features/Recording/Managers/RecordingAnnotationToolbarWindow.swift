@@ -69,11 +69,33 @@ private class PopoverArrowView: NSView {
       arrowPath.closeSubpath()
     }
 
-    // Draw combined shape with subtle fill
-    ctx.setFillColor(NSColor.windowBackgroundColor.withAlphaComponent(0.001).cgColor)
-    ctx.addPath(path)
+    // Draw themed arrow indicator connecting to the anchor button
+    let fillColor = ShotPastePalette.nsChrome.cgColor
+    let borderColor = ShotPastePalette.nsBorder.cgColor
+
+    ctx.saveGState()
+    ctx.setFillColor(fillColor)
     ctx.addPath(arrowPath)
     ctx.fillPath()
+
+    ctx.setStrokeColor(borderColor)
+    ctx.setLineWidth(1)
+    let edgePath = CGMutablePath()
+    switch arrowEdge {
+    case .top:
+      let baseY = bodyRect.maxY
+      edgePath.move(to: CGPoint(x: arrowLeft, y: baseY))
+      edgePath.addLine(to: CGPoint(x: clampedCenter, y: baseY + arrowHeight))
+      edgePath.addLine(to: CGPoint(x: arrowRight, y: baseY))
+    case .bottom:
+      let baseY = bodyRect.minY
+      edgePath.move(to: CGPoint(x: arrowLeft, y: baseY))
+      edgePath.addLine(to: CGPoint(x: clampedCenter, y: baseY - arrowHeight))
+      edgePath.addLine(to: CGPoint(x: arrowRight, y: baseY))
+    }
+    ctx.addPath(edgePath)
+    ctx.strokePath()
+    ctx.restoreGState()
   }
 }
 
@@ -120,10 +142,12 @@ final class RecordingAnnotationToolbarWindow: NSWindow {
   private func configureWindow() {
     isOpaque = false
     backgroundColor = .clear
+    sharingType = .none
     level = .popUpMenu
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     hasShadow = true
     isReleasedWhenClosed = false
+    animationBehavior = .none
     appearance = ThemeManager.shared.nsAppearance
     isMovableByWindowBackground = false
   }

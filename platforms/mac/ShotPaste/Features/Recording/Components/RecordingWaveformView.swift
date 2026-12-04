@@ -22,6 +22,7 @@ struct RecordingWaveformView: View {
   var isActive: Bool = true
 
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Moderate span so the wave stays an ambient glow behind the controls —
   /// loud speech swells clearly but peaks don't reach the top edge. The lively
@@ -41,11 +42,11 @@ struct RecordingWaveformView: View {
     // The timer only drives each node's phase-offset bob — the wave stays put, it does
     // not travel. Because every node's motion scales with `level`, silence reads as
     // near-flat and only live sound brings the independent points to life. Paused → flat.
-    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isActive)) { timeline in
+    let effectiveActive = isActive && !reduceMotion
+    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !effectiveActive)) { timeline in
       Canvas { context, size in
         let t = timeline.date.timeIntervalSinceReferenceDate
-        // While active, never drop below the idle ripple; paused → fully flat.
-        let amp = isActive ? max(CGFloat(level), idleAmplitude) : 0
+        let amp = effectiveActive ? max(CGFloat(level), idleAmplitude) : (isActive ? CGFloat(level) : 0)
         let path = wavePath(in: size, time: t, amplitude: amp)
         let baseline = size.height * baselineFraction
         context.fill(
@@ -115,8 +116,8 @@ struct RecordingWaveformView: View {
 
   private var waveGradient: Gradient {
     colorScheme == .dark
-      ? Gradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0.02)])
-      : Gradient(colors: [Color.accentColor.opacity(0.24), Color.accentColor.opacity(0.04)])
+      ? Gradient(colors: [ShotPastePalette.accent.opacity(0.28), ShotPastePalette.accent.opacity(0.04)])
+      : Gradient(colors: [ShotPastePalette.accent.opacity(0.22), ShotPastePalette.accent.opacity(0.03)])
   }
 }
 

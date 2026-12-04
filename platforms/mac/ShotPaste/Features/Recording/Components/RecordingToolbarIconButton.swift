@@ -2,8 +2,7 @@
 //  RecordingToolbarIconButton.swift
 //  ShotPaste
 //
-//  Reusable icon button for the recording toolbar with hover state
-//  Styled to match Apple's native macOS recording toolbar
+//  Reusable icon button for the recording toolbar with hover, press, and active states
 //
 
 import SwiftUI
@@ -13,22 +12,35 @@ struct ToolbarIconButton: View {
   let action: () -> Void
   let accessibilityLabel: String
   var accessibilityHint: String = ""
-
-  @State private var isHovered = false
+  var isSelected: Bool = false
+  var isDestructive: Bool = false
+  var activeTint: Color? = nil
 
   var body: some View {
     Button(action: action) {
-      ToolbarIconButtonLabel(systemName: systemName, isHovered: isHovered)
+      Image(systemName: systemName)
+        .font(.system(size: ToolbarConstants.iconSize, weight: .medium))
     }
-    .buttonStyle(.plain)
-    .onHover { isHovered = $0 }
-    .help(
-      accessibilityHint.isEmpty
-        ? accessibilityLabel
-        : "\(accessibilityLabel) — \(accessibilityHint)"
+    .buttonStyle(
+      ShotPasteIconButtonStyle(
+        size: ToolbarConstants.iconButtonSize,
+        cornerRadius: ToolbarConstants.buttonCornerRadius,
+        isSelected: isSelected,
+        isDestructive: isDestructive || systemName == "trash",
+        isActiveTint: activeTint
+      )
     )
+    .help(resolvedTooltip)
     .accessibilityLabel(accessibilityLabel)
     .accessibilityHint(accessibilityHint)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private var resolvedTooltip: String {
+    if accessibilityHint.isEmpty || accessibilityHint == accessibilityLabel {
+      return accessibilityLabel
+    }
+    return "\(accessibilityLabel) — \(accessibilityHint)"
   }
 }
 
@@ -46,6 +58,5 @@ struct ToolbarIconButton: View {
     )
   }
   .padding(10)
-  .background(.ultraThinMaterial)
-  .clipShape(RoundedRectangle(cornerRadius: 14))
+  .background(ShotPastePanelBackground())
 }

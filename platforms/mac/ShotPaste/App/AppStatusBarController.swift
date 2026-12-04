@@ -112,8 +112,8 @@ final class AppStatusBarController: ObservableObject {
       processingSpinner?.removeFromSuperview()
       processingSpinner = nil
 
-      // Restore original icon
-      button.image = idleStatusImage
+      // Restore current contextual icon (idle, Agent, or recording stop)
+      renderStatusItem()
       DiagnosticLogger.shared.log(.debug, .ui, "Status bar processing indicator stopped")
     }
   }
@@ -147,7 +147,7 @@ final class AppStatusBarController: ObservableObject {
       button.imagePosition = .imageLeading
       button.target = self
       button.action = #selector(statusBarButtonClicked(_:))
-      button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+      button.sendAction(on: [.leftMouseDown, .rightMouseDown])
       renderStatusItem()
     }
   }
@@ -165,7 +165,7 @@ final class AppStatusBarController: ObservableObject {
   @objc private func statusBarButtonClicked(_: NSStatusBarButton) {
     guard let event = NSApp.currentEvent else { return }
     switch event.type {
-    case .leftMouseUp:
+    case .leftMouseDown, .leftMouseUp:
       // With the hover bar hidden during recording, a left-click stops immediately.
       // Right-click still opens the full menu.
       if isMenuBarActingAsStopControl {
@@ -173,10 +173,10 @@ final class AppStatusBarController: ObservableObject {
         stopRecording()
         return
       }
-      DiagnosticLogger.shared.log(.debug, .ui, "Status bar menu opened", context: ["event": "leftMouseUp"])
+      DiagnosticLogger.shared.log(.debug, .ui, "Status bar menu opened", context: ["event": "leftMouseDown"])
       showMenu()
-    case .rightMouseUp:
-      DiagnosticLogger.shared.log(.debug, .ui, "Status bar menu opened", context: ["event": "rightMouseUp"])
+    case .rightMouseDown, .rightMouseUp:
+      DiagnosticLogger.shared.log(.debug, .ui, "Status bar menu opened", context: ["event": "rightMouseDown"])
       showMenu()
     default:
       break
@@ -302,12 +302,15 @@ final class AppStatusBarController: ObservableObject {
   private func renderStatusItem() {
     guard let button = statusItem?.button else { return }
     // When the hover bar is hidden during recording, the menu bar item becomes the stop
-    // control and shows a distinct stop glyph. Otherwise use the app icon.
-    let showsAgentIdentity = AgentModeController.shared.isEnabled && recorder.state == .idle
-    button.image = isMenuBarActingAsStopControl
-      ? (recordingStopImage ?? idleStatusImage)
-      : (showsAgentIdentity ? agentStatusImage : idleStatusImage)
-    button.contentTintColor = showsAgentIdentity ? .systemPurple : nil
+    // control and shows a distinct stop glyph. While a processing spinner is active,
+    // preserve the transparent placeholder so the spinner is never obscured by the icon.
+    let showsAgentIdentity = AgentModeController.shared.isEnabled && recorder.state == .idle && !isAudioRecording
+    if !isProcessing {
+      button.image = isMenuBarActingAsStopControl
+        ? (recordingStopImage ?? idleStatusImage)
+        : (showsAgentIdentity ? agentStatusImage : idleStatusImage)
+    }
+    button.contentTintColor = (!isProcessing && showsAgentIdentity) ? .systemPurple : nil
     button.attributedTitle = statusItemAttributedTitle(for: recorder.state)
     button.toolTip = statusItemTooltip(for: recorder.state)
   }
@@ -383,9 +386,9 @@ final class AppStatusBarController: ObservableObject {
     case .paused:
       return "\(L10n.RecordingToolbar.recordingPaused) (\(recorder.formattedDuration))"
     case .preparing:
-      return "ShotPaste"
+      return Self.idleMenuBarTooltip(for: .current)
     case .stopping:
-      return "ShotPaste"
+      return Self.idleMenuBarTooltip(for: .current)
     case .idle:
       if AgentModeController.shared.isEnabled {
         return "\(L10n.Agent.modeTitle) · \(AgentModeController.shared.statusMessage)"
@@ -398,17 +401,15 @@ final class AppStatusBarController: ObservableObject {
     guard let appIcon = NSImage(named: AppVariant.current.menuBarIconAssetName) else { return nil }
 
     let canvasSize = NSSize(width: 18, height: 18)
-    let drawRect = NSRect(origin: .zero, size: canvasSize)
-
-    let resizedIcon = NSImage(size: canvasSize)
-    resizedIcon.lockFocus()
-    appIcon.draw(
-      in: drawRect,
-      from: NSRect(origin: .zero, size: appIcon.size),
-      operation: .copy,
-      fraction: 1.0
-    )
-    resizedIcon.unlockFocus()
+    let resizedIcon = NSImage(size: canvasSize, flipped: false) { drawRect in
+      appIcon.draw(
+        in: drawRect,
+        from: NSRect(origin: .zero, size: appIcon.size),
+        operation: .copy,
+        fraction: 1.0
+      )
+      return true
+    }
     // Template images let AppKit adapt the glyph color to the current menu bar material.
     resizedIcon.isTemplate = true
     return resizedIcon

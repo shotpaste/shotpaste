@@ -28,6 +28,7 @@ struct HistorySettingsView: View {
         ) {
           Toggle("", isOn: $mediaClipboardEnabled)
             .labelsHidden()
+            .accessibilityLabel(L10n.PreferencesHistory.mediaClipboardTitle)
         }
       }
 
@@ -45,7 +46,7 @@ struct HistorySettingsView: View {
           .labelsHidden()
           .pickerStyle(.menu)
           .fixedSize()
-          .frame(width: 140, alignment: .trailing)
+          .frame(minWidth: 140, alignment: .trailing)
         }
 
         SettingRow(
@@ -62,7 +63,7 @@ struct HistorySettingsView: View {
           .labelsHidden()
           .pickerStyle(.menu)
           .fixedSize()
-          .frame(width: 140, alignment: .trailing)
+          .frame(minWidth: 140, alignment: .trailing)
         }
 
         SettingRow(
@@ -71,7 +72,6 @@ struct HistorySettingsView: View {
           description: L10n.PreferencesHistory.backgroundStyleDescription
         ) {
           HistoryBackgroundStylePicker(selection: $historyBackgroundStyle)
-            .frame(width: 190, alignment: .trailing)
         }
 
         SettingRow(
@@ -81,22 +81,22 @@ struct HistorySettingsView: View {
         ) {
           HStack(spacing: 8) {
             Text(L10n.PreferencesHistory.panelSizeSmall)
-              .font(.caption)
-              .foregroundColor(.secondary)
+              .font(ShotPasteTypography.footnote)
+              .foregroundStyle(ShotPastePalette.secondaryText)
             Slider(
               value: $manager.panelScale.stepped(by: 0.05, in: HistoryFloatingLayout.scaleRange),
               in: HistoryFloatingLayout.scaleRange
             )
             .frame(width: 120)
             Text(L10n.PreferencesHistory.panelSizeLarge)
-              .font(.caption)
-              .foregroundColor(.secondary)
+              .font(ShotPasteTypography.footnote)
+              .foregroundStyle(ShotPastePalette.secondaryText)
             Text("\(Int(manager.panelScale * 100))%")
+              .font(ShotPasteTypography.monoSmall)
               .frame(width: 44, alignment: .trailing)
               .monospacedDigit()
-              .foregroundColor(.secondary)
+              .foregroundStyle(ShotPastePalette.secondaryText)
           }
-          .frame(width: 220, alignment: .trailing)
         }
       }
 
@@ -107,17 +107,17 @@ struct HistorySettingsView: View {
           description: retentionDaysDescription
         ) {
           HStack(spacing: 8) {
-            Text(historyRetentionDays == 0 ? "∞" : "\(historyRetentionDays)")
-              .frame(width: 28, alignment: .trailing)
-              .monospacedDigit()
-              .foregroundColor(.secondary)
             Slider(value: Binding(
               get: { Double(historyRetentionDays) },
               set: { historyRetentionDays = Int($0) }
             ).stepped(by: 1, in: 0 ... 90), in: 0 ... 90)
-              .frame(width: 120)
+              .frame(width: 132)
+            Text(historyRetentionDays == 0 ? "∞" : "\(historyRetentionDays)")
+              .font(ShotPasteTypography.monoSmall)
+              .frame(width: 40, alignment: .trailing)
+              .monospacedDigit()
+              .foregroundStyle(ShotPastePalette.secondaryText)
           }
-          .frame(width: 220, alignment: .trailing)
         }
 
         SettingRow(
@@ -126,17 +126,17 @@ struct HistorySettingsView: View {
           description: L10n.PreferencesHistory.maxCountDescription
         ) {
           HStack(spacing: 8) {
-            Text(historyMaxCount == 0 ? "∞" : "\(historyMaxCount)")
-              .frame(width: 36, alignment: .trailing)
-              .monospacedDigit()
-              .foregroundColor(.secondary)
             Slider(value: Binding(
               get: { Double(historyMaxCount) },
               set: { historyMaxCount = Int($0) }
             ).stepped(by: 50, in: 0 ... 1000), in: 0 ... 1000)
-              .frame(width: 120)
+              .frame(width: 132)
+            Text(historyMaxCount == 0 ? "∞" : "\(historyMaxCount)")
+              .font(ShotPasteTypography.monoSmall)
+              .frame(width: 40, alignment: .trailing)
+              .monospacedDigit()
+              .foregroundStyle(ShotPastePalette.secondaryText)
           }
-          .frame(width: 220, alignment: .trailing)
         }
       }
 
@@ -163,12 +163,11 @@ struct HistorySettingsView: View {
           title: L10n.PreferencesHistory.clearHistoryTitle,
           description: L10n.PreferencesHistory.clearHistoryDescription
         ) {
-          Button(L10n.PreferencesHistory.clearHistoryButton) {
+          Button(L10n.PreferencesHistory.clearHistoryButton, role: .destructive) {
             clearHistoryWithConfirmation()
           }
           .buttonStyle(.bordered)
           .controlSize(.small)
-          .tint(.red)
         }
       }
     }
@@ -212,45 +211,66 @@ struct HistorySettingsView: View {
 
 private struct HistoryBackgroundStylePicker: View {
   @Binding var selection: HistoryBackgroundStyle
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: 12) {
       ForEach(HistoryBackgroundStyle.allCases) { style in
-        Button(action: { selection = style }) {
-          VStack(spacing: 6) {
-            HistoryBackgroundStyleThumbnail(style: style, isSelected: selection == style)
-
-            Text(style.displayName)
-              .font(.system(size: 10))
-              .foregroundColor(selection == style ? .accentColor : .primary)
+        HistoryBackgroundStyleOptionButton(
+          style: style,
+          isSelected: selection == style
+        ) {
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion)) {
+            selection = style
           }
         }
-        .buttonStyle(.plain)
       }
     }
     .padding(.vertical, 4)
   }
 }
 
-private struct HistoryBackgroundStyleThumbnail: View {
-  @Environment(\.colorScheme) private var colorScheme
-
+private struct HistoryBackgroundStyleOptionButton: View {
   let style: HistoryBackgroundStyle
   let isSelected: Bool
+  let action: () -> Void
+
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    HistoryBackdropView(style: style, cornerRadius: 8, compact: true)
-      .frame(width: 72, height: 52)
-      .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-          .stroke(isSelected ? Color.accentColor : borderColor, lineWidth: isSelected ? 2 : 1)
-      )
-      .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
+    Button(action: action) {
+      VStack(spacing: 6) {
+        HistoryBackdropView(style: style, cornerRadius: Size.radiusMd, compact: true)
+          .frame(width: 76, height: 52)
+          .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+          .overlay(
+            RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+              .strokeBorder(borderColor, lineWidth: isSelected ? 2.5 : 1)
+          )
+          .shadow(
+            color: isSelected ? ShotPastePalette.action.opacity(0.22) : ShotPastePalette.contactShadow,
+            radius: isSelected ? 5 : 2,
+            x: 0,
+            y: isSelected ? 2 : 1
+          )
+          .scaleEffect(isHovering && !reduceMotion ? 1.03 : 1.0)
+
+        Text(style.displayName)
+          .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+          .foregroundStyle(isSelected ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
+      }
+    }
+    .buttonStyle(.plain)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isSelected)
+    .onHover { isHovering = $0 }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   private var borderColor: Color {
-    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
+    if isSelected { return ShotPastePalette.action }
+    return isHovering ? ShotPastePalette.secondaryText.opacity(0.6) : ShotPastePalette.border
   }
 }
 

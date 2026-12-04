@@ -118,6 +118,7 @@ final class QuickAccessPinWindow: NSPanel {
     sharingType = .none
     acceptsMouseMovedEvents = true
     ignoresMouseEvents = false
+    appearance = ThemeManager.shared.nsAppearance
     applyCornerRadius()
     level = Self.pinnedWindowLevel
     becomesKeyOnlyIfNeeded = false

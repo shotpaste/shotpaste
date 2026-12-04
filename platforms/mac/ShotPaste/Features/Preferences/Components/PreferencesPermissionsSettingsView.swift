@@ -60,15 +60,11 @@ struct PermissionsSettingsView: View {
       VStack(alignment: .leading, spacing: Spacing.md) {
         overviewCard
 
-        permissionManagementCard
-
         permissionSection(title: L10n.PreferencesPermissions.requiredSection) {
           PermissionGuideRow(
             icon: "rectangle.inset.filled.and.person.filled",
             name: L10n.Permission.screenRecording,
             description: screenRecordingDescription,
-            requirementLabel: L10n.PermissionRow.required,
-            requirementTint: .orange,
             state: screenRecordingVisualState,
             actionTitle: screenRecordingActionTitle,
             isPerformingAction: activeAction == .screenRecording,
@@ -79,8 +75,6 @@ struct PermissionsSettingsView: View {
             icon: "folder.fill",
             name: L10n.Permission.saveFolder,
             description: L10n.Permission.saveFolderDescription,
-            requirementLabel: L10n.PermissionRow.required,
-            requirementTint: .orange,
             state: saveFolderVisualState,
             actionTitle: saveFolderGranted ? nil : L10n.FileAccess.chooseFolderPrompt,
             isPerformingAction: activeAction == .saveFolder,
@@ -93,8 +87,6 @@ struct PermissionsSettingsView: View {
             icon: "mic.fill",
             name: L10n.Permission.microphone,
             description: L10n.Permission.optionalForVoiceRecording,
-            requirementLabel: L10n.PermissionRow.optional,
-            requirementTint: .secondary,
             state: microphoneVisualState,
             actionTitle: microphoneActionTitle,
             isPerformingAction: activeAction == .microphone,
@@ -105,8 +97,6 @@ struct PermissionsSettingsView: View {
             icon: "hand.raised.fill",
             name: L10n.Permission.accessibility,
             description: L10n.Permission.optionalForGlobalShortcuts,
-            requirementLabel: L10n.PermissionRow.optional,
-            requirementTint: .secondary,
             state: accessibilityVisualState,
             actionTitle: accessibilityActionTitle,
             isPerformingAction: activeAction == .accessibility,
@@ -160,83 +150,67 @@ struct PermissionsSettingsView: View {
   }
 
   private var overviewCard: some View {
-    HStack(spacing: Spacing.md) {
-      Image(systemName: progress.isReady ? "checkmark.shield.fill" : "lock.shield.fill")
-        .font(.system(size: 28, weight: .semibold))
-        .foregroundStyle(progress.isReady ? Color.green : Color.accentColor)
-        .frame(width: 52, height: 52)
-        .background(
-          (progress.isReady ? Color.green : Color.accentColor).opacity(0.12),
-          in: RoundedRectangle(cornerRadius: Size.radiusLg)
-        )
+    VStack(alignment: .leading, spacing: 14) {
+      HStack(spacing: 14) {
+        Image(systemName: progress.isReady ? "checkmark.shield.fill" : "lock.shield.fill")
+          .font(.system(size: 24, weight: .semibold))
+          .foregroundStyle(progress.isReady ? ShotPastePalette.success : ShotPastePalette.accent)
+          .frame(width: 44, height: 44)
+          .background(
+            progress.isReady ? ShotPastePalette.successSubtle : ShotPastePalette.accentSubtle,
+            in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+          )
 
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(progress.isReady
-          ? L10n.PreferencesPermissions.readyTitle
-          : L10n.PreferencesPermissions.setupTitle)
-          .font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 3) {
+          Text(progress.isReady
+            ? L10n.PreferencesPermissions.readyTitle
+            : L10n.PreferencesPermissions.setupTitle)
+            .font(ShotPasteTypography.headline)
+            .foregroundStyle(ShotPastePalette.text)
 
-        Text(progress.isReady
-          ? L10n.PreferencesPermissions.readyDescription
-          : L10n.PreferencesPermissions.setupDescription)
-          .font(.callout)
-          .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
+          Text(progress.isReady
+            ? L10n.PreferencesPermissions.readyDescription
+            : L10n.PreferencesPermissions.setupDescription)
+            .font(ShotPasteTypography.caption)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+
+        Spacer(minLength: Spacing.sm)
+
+        VStack(alignment: .trailing, spacing: 6) {
+          StatusBadge(
+            label: L10n.PreferencesPermissions.progress(
+              progress.completedRequiredCount,
+              progress.requiredCount
+            ),
+            tint: progress.isReady ? ShotPastePalette.success : ShotPastePalette.accent
+          )
+
+          ProgressView(
+            value: Double(progress.completedRequiredCount),
+            total: Double(progress.requiredCount)
+          )
+          .tint(progress.isReady ? ShotPastePalette.success : ShotPastePalette.action)
+          .frame(width: 130)
+        }
       }
 
-      Spacer(minLength: Spacing.md)
+      Divider()
+        .opacity(0.6)
 
-      VStack(alignment: .trailing, spacing: Spacing.sm) {
-        Text(L10n.PreferencesPermissions.progress(
-          progress.completedRequiredCount,
-          progress.requiredCount
-        ))
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(progress.isReady ? Color.green : Color.secondary)
-
-        ProgressView(
-          value: Double(progress.completedRequiredCount),
-          total: Double(progress.requiredCount)
-        )
-        .tint(progress.isReady ? .green : .accentColor)
-        .frame(width: 150)
-      }
-    }
-    .padding(Spacing.md)
-    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: Size.radiusLg))
-    .overlay {
-      RoundedRectangle(cornerRadius: Size.radiusLg)
-        .stroke(Color.primary.opacity(0.09), lineWidth: 1)
-    }
-  }
-
-  private var permissionManagementCard: some View {
-    HStack(alignment: .center, spacing: Spacing.md) {
-      Image(systemName: "checkmark.shield.fill")
-        .font(.system(size: 22, weight: .semibold))
-        .foregroundStyle(Color.accentColor)
-        .frame(width: 44, height: 44)
-        .background(
-          Color.accentColor.opacity(0.1),
-          in: RoundedRectangle(cornerRadius: Size.radiusLg)
-        )
-
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(L10n.PreferencesPermissions.authorizationGuideTitle)
-          .font(.body.weight(.semibold))
+      HStack(spacing: Spacing.sm) {
         Text(L10n.PreferencesPermissions.authorizationGuideDescription)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
-      }
 
-      Spacer(minLength: Spacing.md)
+        Spacer(minLength: Spacing.sm)
 
-      VStack(alignment: .trailing, spacing: Spacing.sm) {
         Button {
           requestAllSystemPermissions()
         } label: {
-          HStack(spacing: Spacing.xs) {
+          HStack(spacing: 6) {
             if authorizationAssistant.isGuiding {
               ProgressView()
                 .controlSize(.small)
@@ -247,26 +221,15 @@ struct PermissionsSettingsView: View {
           }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(activeAction != nil || authorizationAssistant.isGuiding)
-
-        Button(role: .destructive) {
-          isShowingResetConfirmation = true
-        } label: {
-          Label(
-            L10n.PreferencesPermissions.resetSystemPermissions,
-            systemImage: "arrow.counterclockwise"
-          )
-        }
-        .buttonStyle(.bordered)
+        .controlSize(.small)
         .disabled(activeAction != nil || authorizationAssistant.isGuiding)
       }
-      .controlSize(.small)
     }
     .padding(Spacing.md)
-    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+    .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: Size.radiusLg)
-        .stroke(Color.accentColor.opacity(0.18), lineWidth: 1)
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+        .strokeBorder(ShotPastePalette.border, lineWidth: 1)
     }
   }
 
@@ -319,10 +282,22 @@ struct PermissionsSettingsView: View {
   private var footer: some View {
     HStack(spacing: Spacing.sm) {
       Label(L10n.PreferencesPermissions.privacyNote, systemImage: "hand.raised.fill")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(ShotPasteTypography.caption)
+        .foregroundStyle(ShotPastePalette.secondaryText)
 
       Spacer()
+
+      Button(role: .destructive) {
+        isShowingResetConfirmation = true
+      } label: {
+        Label(
+          L10n.PreferencesPermissions.resetSystemPermissions,
+          systemImage: "arrow.counterclockwise"
+        )
+      }
+      .buttonStyle(.bordered)
+      .controlSize(.small)
+      .disabled(activeAction != nil || authorizationAssistant.isGuiding)
 
       Button {
         checkAllPermissions()
@@ -615,35 +590,30 @@ private struct PermissionGuideRow: View {
   let icon: String
   let name: String
   let description: String
-  let requirementLabel: String
-  let requirementTint: Color
   let state: VisualState
   let actionTitle: String?
   let isPerformingAction: Bool
   let action: () -> Void
 
   var body: some View {
-    HStack(alignment: .center, spacing: Spacing.md) {
+    HStack(alignment: .center, spacing: 14) {
       Image(systemName: icon)
-        .font(.system(size: 18, weight: .semibold))
+        .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(state.tint)
-        .frame(width: 38, height: 38)
-        .background(state.tint.opacity(0.11), in: RoundedRectangle(cornerRadius: Size.radiusMd))
+        .frame(width: 36, height: 36)
+        .background(
+          state.tint.opacity(0.12),
+          in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        )
 
-      VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack(spacing: Spacing.sm) {
-          Text(name)
-            .font(.body.weight(.semibold))
-
-          StatusBadge(
-            label: requirementLabel,
-            tint: requirementTint
-          )
-        }
+      VStack(alignment: .leading, spacing: 3) {
+        Text(name)
+          .font(ShotPasteTypography.label)
+          .foregroundStyle(ShotPastePalette.text)
 
         Text(description)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
       }
 
@@ -671,11 +641,11 @@ private struct PermissionGuideRow: View {
         .disabled(isPerformingAction)
       }
     }
-    .padding(Spacing.md)
-    .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: Size.radiusLg))
+    .padding(14)
+    .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: Size.radiusLg)
-        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+      RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+        .strokeBorder(ShotPastePalette.border, lineWidth: 1)
     }
   }
 }

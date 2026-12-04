@@ -4,9 +4,10 @@
 //
 //  Floating toolbar for annotation tools during recording
 //  Supports horizontal and vertical layouts with tool selection,
-//  color presets, stroke width, clear-mode config, and drag handle
+//  color presets, stroke width, and clear-mode config
 //
 
+import AppKit
 import SwiftUI
 
 // MARK: - Layout Direction
@@ -21,8 +22,11 @@ enum AnnotationToolbarDirection {
 struct RecordingAnnotationToolbarView: View {
   @ObservedObject var state: RecordingAnnotationState
   let direction: AnnotationToolbarDirection
+  @ObservedObject private var themeManager = ThemeManager.shared
+  @State private var isClearModeHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  private let colorPresets: [Color] = [.red, .blue, .green, .yellow, .white]
+  private let colorPresets: [Color] = [.red, .orange, .yellow, .green, .blue, .purple, .white, .black]
   private let widthPresets: [CGFloat] = [2, 4, 8]
 
   var body: some View {
@@ -32,6 +36,7 @@ struct RecordingAnnotationToolbarView: View {
       .foregroundStyle(ShotPastePalette.text)
       .tint(ShotPastePalette.action)
       .background(ShotPastePanelBackground(cornerRadius: ToolbarConstants.toolbarCornerRadius))
+      .preferredColorScheme(themeManager.systemAppearance)
   }
 
   // MARK: - Layout
@@ -66,6 +71,7 @@ struct RecordingAnnotationToolbarView: View {
       AnnotationToolbarIconButton(
         systemName: tool.icon,
         isSelected: state.selectedTool == tool,
+        accessibilityLabel: tool.displayName,
         action: { state.selectedTool = tool }
       )
       .help(tool.displayName)
@@ -76,21 +82,11 @@ struct RecordingAnnotationToolbarView: View {
 
   private var colorPickers: some View {
     ForEach(colorPresets, id: \.self) { color in
-      Button {
-        state.strokeColor = color
-      } label: {
-        Circle()
-          .fill(color)
-          .frame(width: 14, height: 14)
-          .overlay(
-            Circle()
-              .strokeBorder(
-                state.strokeColor == color ? Color.primary : Color.clear,
-                lineWidth: 2
-              )
-          )
-      }
-      .buttonStyle(.plain)
+      RecordingColorSwatchButton(
+        color: color,
+        isSelected: colorsMatch(state.strokeColor, color),
+        action: { state.strokeColor = color }
+      )
     }
   }
 
@@ -98,17 +94,11 @@ struct RecordingAnnotationToolbarView: View {
 
   private var widthPickers: some View {
     ForEach(widthPresets, id: \.self) { width in
-      Button {
-        state.strokeWidth = width
-      } label: {
-        RoundedRectangle(cornerRadius: 1)
-          .fill(state.strokeWidth == width ? Color.primary : Color.primary.opacity(0.4))
-          .frame(
-            width: direction == .horizontal ? width * 3 : 16,
-            height: direction == .horizontal ? 16 : width * 3
-          )
-      }
-      .buttonStyle(.plain)
+      RecordingWidthPresetButton(
+        width: width,
+        isSelected: abs(state.strokeWidth - width) < 0.5,
+        action: { state.strokeWidth = width }
+      )
     }
   }
 
@@ -118,8 +108,11 @@ struct RecordingAnnotationToolbarView: View {
     AnnotationToolbarIconButton(
       systemName: "trash",
       isSelected: false,
+      accessibilityLabel: L10n.PreferencesHistory.clearSelection,
+      isDestructive: true,
       action: { state.clearAll() }
     )
+    .help(L10n.PreferencesHistory.clearSelection)
   }
 
   private var clearModeButton: some View {
@@ -127,16 +120,20 @@ struct RecordingAnnotationToolbarView: View {
       clearModeMenuContent
     } label: {
       Image(systemName: "timer")
-        .font(.system(size: 12, weight: .medium))
-        .foregroundColor(ShotPastePalette.text)
-        .frame(width: 28, height: 28)
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(ShotPastePalette.text)
+        .frame(width: Size.compactButton, height: Size.compactButton)
         .background(
-          RoundedRectangle(cornerRadius: 6)
-            .fill(Color.clear)
+          RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+            .fill(isClearModeHovering ? ShotPastePalette.hover : Color.clear)
         )
     }
     .menuStyle(.borderlessButton)
-    .frame(width: 28, height: 28)
+    .frame(width: Size.compactButton, height: Size.compactButton)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isClearModeHovering)
+    .onHover { isClearModeHovering = $0 }
+    .help(L10n.RecordingAnnotation.autoClear(state.selectedTool.displayName))
+    .accessibilityLabel(L10n.RecordingAnnotation.autoClear(state.selectedTool.displayName))
   }
 
   @ViewBuilder
@@ -169,14 +166,99 @@ struct RecordingAnnotationToolbarView: View {
   private var divider: some View {
     if direction == .horizontal {
       Rectangle()
-        .fill(ShotPastePalette.border)
+        .fill(ShotPastePalette.divider)
         .frame(width: 1, height: 20)
         .padding(.horizontal, 2)
     } else {
       Rectangle()
-        .fill(ShotPastePalette.border)
+        .fill(ShotPastePalette.divider)
         .frame(width: 20, height: 1)
         .padding(.vertical, 2)
+    }
+  }
+
+  private func colorsMatch(_ lhs: Color, _ rhs: Color) -> Bool {
+    guard let left = NSColor(lhs).usingColorSpace(.sRGB),
+          let right = NSColor(rhs).usingColorSpace(.sRGB)
+    else { return lhs == rhs }
+
+    return abs(left.redComponent - right.redComponent) <= 0.02
+      && abs(left.greenComponent - right.greenComponent) <= 0.02
+      && abs(left.blueComponent - right.blueComponent) <= 0.02
+      && abs(left.alphaComponent - right.alphaComponent) <= 0.02
+  }
+}
+
+private struct RecordingColorSwatchButton: View {
+  let color: Color
+  let isSelected: Bool
+  let action: () -> Void
+
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Button(action: action) {
+      ZStack {
+        if isSelected {
+          Circle()
+            .strokeBorder(ShotPastePalette.action, lineWidth: 2)
+            .frame(width: 20, height: 20)
+        }
+
+        Circle()
+          .fill(color)
+          .frame(width: 15, height: 15)
+          .overlay(
+            Circle()
+              .strokeBorder(
+                isSelected ? Color.white.opacity(0.92) : Color.primary.opacity(0.28),
+                lineWidth: 1
+              )
+          )
+          .scaleEffect(isHovering && !isSelected && !reduceMotion ? 1.12 : 1.0)
+      }
+      .frame(width: 22, height: Size.compactButton)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isSelected)
+    .onHover { isHovering = $0 }
+    .help(L10n.Common.color)
+    .accessibilityLabel(L10n.Common.color)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
+private struct RecordingWidthPresetButton: View {
+  let width: CGFloat
+  let isSelected: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Circle()
+        .fill(isSelected ? Color.white : ShotPastePalette.text)
+        .frame(width: dotDiameter, height: dotDiameter)
+    }
+    .buttonStyle(
+      ShotPasteIconButtonStyle(
+        size: Size.compactButton,
+        cornerRadius: Size.radiusMd,
+        isSelected: isSelected
+      )
+    )
+    .help("\(Int(width))pt")
+    .accessibilityLabel("\(Int(width))pt")
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private var dotDiameter: CGFloat {
+    switch width {
+    case ...2.5: 5
+    case ...5: 8
+    default: 12
     }
   }
 }

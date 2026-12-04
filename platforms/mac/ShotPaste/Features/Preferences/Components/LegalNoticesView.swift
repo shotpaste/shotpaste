@@ -14,30 +14,49 @@ struct LegalNoticesView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HStack {
+      HStack(spacing: 10) {
+        Image(systemName: "doc.text.fill")
+          .font(.system(size: 14, weight: .semibold))
+          .foregroundStyle(ShotPastePalette.accent)
+          .frame(width: 28, height: 28)
+          .background(
+            ShotPastePalette.accentSubtle,
+            in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          )
+
         Text(L10n.PreferencesAdvanced.licensesTitle)
-          .font(.headline)
+          .font(ShotPasteTypography.headline)
+          .foregroundStyle(ShotPastePalette.text)
 
         Spacer()
 
         Button(L10n.Common.done) {
           dismiss()
         }
-        .keyboardShortcut(.defaultAction)
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .keyboardShortcut(.cancelAction)
       }
-      .padding()
+      .padding(.horizontal, 18)
+      .padding(.vertical, 13)
+      .background(ShotPastePalette.chrome)
 
-      Divider()
+      Rectangle()
+        .fill(ShotPastePalette.divider)
+        .frame(height: 1)
 
       ScrollView {
         Text(notices)
-          .font(.system(.caption, design: .monospaced))
+          .font(ShotPasteTypography.mono)
+          .foregroundStyle(ShotPastePalette.text)
+          .lineSpacing(4)
           .textSelection(.enabled)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding()
+          .padding(18)
       }
+      .background(ShotPastePalette.window)
     }
-    .frame(minWidth: 620, minHeight: 500)
+    .frame(minWidth: 640, idealWidth: 700, minHeight: 500, idealHeight: 560)
   }
 
   private static func loadNotices() -> String {

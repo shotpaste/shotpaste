@@ -57,7 +57,7 @@ struct AgentSettingsView: View {
           SettingRow(
             icon: "arrow.left.arrow.right",
             title: L10n.Agent.protocolTitle,
-            description: ""
+            description: nil
           ) {
             Picker("", selection: protocolBinding) {
               Text(L10n.Agent.protocolOpenAICompatible)
@@ -90,7 +90,7 @@ struct AgentSettingsView: View {
           SettingRow(
             icon: "cpu",
             title: L10n.Agent.modelTitle,
-            description: ""
+            description: nil
           ) {
             InlineEditableSettingField(
               value: model,
@@ -128,16 +128,19 @@ struct AgentSettingsView: View {
                 }
                 Button(connectionTestID == nil ? L10n.Agent.testConnection : L10n.Agent.testingConnection,
                        action: testConnection)
+                  .buttonStyle(.bordered)
+                  .controlSize(.small)
                   .disabled(connectionTestID != nil || endpointEditing || modelEditing || keyEditing)
                   .accessibilityIdentifier("agent-test-connection")
               }
               if let connectionTestMessage {
-                Text(connectionTestMessage)
-                  .font(.caption)
-                  .foregroundStyle(connectionTestSucceeded ? Color.green : Color.red)
-                  .multilineTextAlignment(.trailing)
-                  .accessibilityLabel(connectionTestMessage)
-                  .accessibilityIdentifier("agent-connection-test-result")
+                StatusBadge(
+                  label: connectionTestMessage,
+                  systemImage: connectionTestSucceeded ? "checkmark.circle.fill" : "xmark.octagon.fill",
+                  tint: connectionTestSucceeded ? ShotPastePalette.success : ShotPastePalette.danger
+                )
+                .accessibilityLabel(connectionTestMessage)
+                .accessibilityIdentifier("agent-connection-test-result")
               }
             }
             .frame(width: 300, alignment: .trailing)
@@ -147,10 +150,11 @@ struct AgentSettingsView: View {
           SettingRow(
             icon: "brain.head.profile",
             title: L10n.Agent.thinkingTitle,
-            description: ""
+            description: nil
           ) {
             Toggle("", isOn: $thinkingEnabled)
               .labelsHidden()
+              .accessibilityLabel(L10n.Agent.thinkingTitle)
           }
         }
 
@@ -168,47 +172,74 @@ struct AgentSettingsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .frame(width: 300)
+            .frame(width: 260)
             .accessibilityIdentifier("agent-translation-prompt-mode")
           }
 
-          VStack(alignment: .leading, spacing: 7) {
-            Text(L10n.Agent.translationPromptTitle)
-              .font(.headline)
+          VStack(alignment: .leading, spacing: 8) {
+            HStack {
+              Text(L10n.Agent.translationPromptTitle)
+                .font(ShotPasteTypography.label)
+                .foregroundStyle(ShotPastePalette.text)
+              Spacer()
+              Button(L10n.Agent.translationRestoreBuiltin) {
+                translationPromptModeRaw = TranslationPromptMode.builtin.rawValue
+                translationPrompt = ""
+              }
+              .buttonStyle(.bordered)
+              .controlSize(.small)
+              .disabled(translationPromptMode == .builtin && translationPrompt.isEmpty)
+            }
+
             if translationPromptMode == .builtin {
               Text(TranslationPreferences.builtinUserPrompt)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(ShotPasteTypography.caption)
+                .foregroundStyle(ShotPastePalette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                  ShotPastePalette.surfaceSubtle,
+                  in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                )
             } else {
               TextEditor(text: $translationPrompt)
-                .font(.body)
+                .font(ShotPasteTypography.body)
+                .scrollContentBackground(.hidden)
+                .padding(6)
                 .frame(minHeight: 96)
+                .background(
+                  ShotPastePalette.card,
+                  in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
                 .overlay(
-                  RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                  RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+                    .strokeBorder(ShotPastePalette.border, lineWidth: 1)
                 )
                 .accessibilityIdentifier("agent-translation-custom-prompt")
               Text(L10n.Agent.translationPromptVariables)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(ShotPasteTypography.caption)
+                .foregroundStyle(ShotPastePalette.secondaryText)
             }
-            Button(L10n.Agent.translationRestoreBuiltin) {
-              translationPromptModeRaw = TranslationPromptMode.builtin.rawValue
-              translationPrompt = ""
-            }
-            .buttonStyle(.bordered)
           }
+          .padding(.vertical, 2)
 
           SettingRow(
             icon: "clock",
             title: L10n.Agent.translationTimeoutTitle,
             description: L10n.Agent.translationTimeoutDescription(translationTimeoutSeconds)
           ) {
-            Stepper("", value: translationTimeoutBinding, in: TranslationPreferences.timeoutRange)
-              .labelsHidden()
-              .accessibilityIdentifier("agent-translation-timeout")
+            HStack(spacing: 8) {
+              Text("\(translationTimeoutSeconds)s")
+                .font(ShotPasteTypography.monoSmall)
+                .foregroundStyle(ShotPastePalette.secondaryText)
+                .frame(width: 34, alignment: .trailing)
+              Stepper("", value: translationTimeoutBinding, in: TranslationPreferences.timeoutRange)
+                .labelsHidden()
+                .accessibilityIdentifier("agent-translation-timeout")
+            }
           }
 
           SettingRow(
@@ -221,29 +252,60 @@ struct AgentSettingsView: View {
           .accessibilityIdentifier("agent-translation-provider-mode")
 
           Text(L10n.Agent.translationOCRCoverageDescription)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(ShotPasteTypography.caption)
+            .foregroundStyle(ShotPastePalette.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("agent-translation-ocr-coverage")
 
           if !sendsRecognizedText {
-            Text(L10n.Agent.translationSendRecognizedTextDisabled)
-              .font(.caption)
-              .foregroundStyle(.orange)
+            ShotPasteCalloutBanner(tone: .warning, message: L10n.Agent.translationSendRecognizedTextDisabled)
           } else if case .unavailable(let failure) = translationAvailability {
-            Text(translationAvailabilityDescription(for: failure))
-              .font(.caption)
-              .foregroundStyle(.orange)
+            ShotPasteCalloutBanner(tone: .warning, message: translationAvailabilityDescription(for: failure))
           }
         }
         .id("agent-translation")
-        .padding(8)
-        .background(
-          RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(highlightsTranslation ? Color.accentColor.opacity(0.12) : .clear)
+        .overlay(
+          RoundedRectangle(cornerRadius: Size.radiusLg, style: .continuous)
+            .strokeBorder(highlightsTranslation ? ShotPastePalette.accent : Color.clear, lineWidth: 2)
         )
 
         Section(L10n.Agent.modeTitle) {
+          HStack(spacing: 12) {
+            Image(systemName: "cursorarrow.motionlines")
+              .font(.system(size: 15, weight: .medium))
+              .foregroundStyle(agentMode.isEnabled ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
+              .frame(width: 28, height: 28)
+              .background(
+                agentMode.isEnabled ? ShotPastePalette.accentSubtle : ShotPastePalette.surfaceSubtle,
+                in: RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+              )
+
+            VStack(alignment: .leading, spacing: 3) {
+              HStack(spacing: 6) {
+                Text(L10n.Agent.modeTitle)
+                  .font(ShotPasteTypography.label)
+                  .foregroundStyle(ShotPastePalette.text)
+                StatusBadge(label: L10n.Agent.betaBadge, tint: ShotPastePalette.accent)
+              }
+              Text(L10n.Agent.modeDescription)
+                .font(ShotPasteTypography.caption)
+                .foregroundStyle(ShotPastePalette.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+              if agentMode.isEnabled {
+                Text("\(L10n.Agent.modeEnabledStatus) · \(agentMode.statusMessage)")
+                  .font(ShotPasteTypography.caption)
+                  .foregroundStyle(ShotPastePalette.accent)
+              }
+            }
+
+            Spacer()
+            Toggle("", isOn: modeEnabledBinding)
+              .labelsHidden()
+              .accessibilityLabel(L10n.Agent.modeTitle)
+          }
+          .padding(.vertical, 4)
+
           if agentMode.isEnabled {
             ShortcutRecorderView(
               label: L10n.Agent.shortcutTitle,
@@ -259,10 +321,16 @@ struct AgentSettingsView: View {
             SettingRow(
               icon: "number.circle",
               title: L10n.Agent.maxActionsTitle,
-              description: "\(maxActions)"
+              description: nil
             ) {
-              Stepper("", value: $maxActions, in: 1 ... 100)
-                .labelsHidden()
+              HStack(spacing: 8) {
+                Text("\(maxActions)")
+                  .font(ShotPasteTypography.monoSmall)
+                  .foregroundStyle(ShotPastePalette.secondaryText)
+                  .frame(width: 30, alignment: .trailing)
+                Stepper("", value: $maxActions, in: 1 ... 100)
+                  .labelsHidden()
+              }
             }
 
             SettingRow(
@@ -272,6 +340,7 @@ struct AgentSettingsView: View {
             ) {
               Toggle("", isOn: $sendsImages)
                 .labelsHidden()
+                .accessibilityLabel(L10n.Agent.sendImagesTitle)
             }
 
             SettingRow(
@@ -281,6 +350,7 @@ struct AgentSettingsView: View {
             ) {
               Toggle("", isOn: $retainsScreenshots)
                 .labelsHidden()
+                .accessibilityLabel(L10n.Agent.retainScreenshotsTitle)
             }
 
             SettingRow(
@@ -295,41 +365,6 @@ struct AgentSettingsView: View {
               .controlSize(.small)
             }
           }
-
-          HStack(spacing: 12) {
-            Image(systemName: "cursorarrow.motionlines")
-              .font(.title2)
-              .foregroundStyle(.secondary)
-              .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 3) {
-              HStack(spacing: 6) {
-                Text(L10n.Agent.modeTitle)
-                  .fontWeight(.medium)
-                Text(L10n.Agent.betaBadge)
-                  .font(.caption2.weight(.semibold))
-                  .foregroundStyle(Color.purple)
-                  .padding(.horizontal, 6)
-                  .padding(.vertical, 2)
-                  .background(Color.purple.opacity(0.12), in: Capsule())
-              }
-              Text(L10n.Agent.modeDescription)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-              if agentMode.isEnabled {
-                Text("\(L10n.Agent.modeEnabledStatus) · \(agentMode.statusMessage)")
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-              }
-            }
-
-            Spacer()
-            Toggle("", isOn: modeEnabledBinding)
-              .labelsHidden()
-              .accessibilityLabel(L10n.Agent.modeTitle)
-          }
-          .padding(.vertical, 4)
         }
       }
       .formStyle(.grouped)
@@ -443,17 +478,23 @@ struct AgentSettingsView: View {
   private var translationAvailabilityBadge: some View {
     switch translationAvailability {
     case .available:
-      Label(L10n.Agent.translationProviderReady, systemImage: "checkmark.circle.fill")
-        .foregroundStyle(.green)
-        .font(.caption)
+      StatusBadge(
+        label: L10n.Agent.translationProviderReady,
+        systemImage: "checkmark.circle.fill",
+        tint: ShotPastePalette.success
+      )
     case .unavailable(.recognizedTextSharingDisabled):
-      Label(L10n.Agent.translationSendRecognizedTextDisabled, systemImage: "lock.shield.fill")
-        .foregroundStyle(.orange)
-        .font(.caption)
+      StatusBadge(
+        label: L10n.Agent.translationSendRecognizedTextDisabled,
+        systemImage: "lock.shield.fill",
+        tint: ShotPastePalette.warning
+      )
     case .unavailable:
-      Label(L10n.Agent.translationProviderUnavailable, systemImage: "exclamationmark.triangle.fill")
-        .foregroundStyle(.orange)
-        .font(.caption)
+      StatusBadge(
+        label: L10n.Agent.translationProviderUnavailable,
+        systemImage: "exclamationmark.triangle.fill",
+        tint: ShotPastePalette.warning
+      )
     }
   }
 
@@ -612,9 +653,9 @@ struct AgentSettingsView: View {
 
 private struct InlineEditableSettingField: View {
   private static let fieldWidth: CGFloat = 300
-  private static let fieldHeight: CGFloat = 32
-  private static let textAreaWidth: CGFloat = 254
-  private static let actionAreaWidth: CGFloat = 46
+  private static let fieldHeight: CGFloat = 30
+  private static let textAreaWidth: CGFloat = 248
+  private static let actionAreaWidth: CGFloat = 52
 
   let value: String
   @Binding var draft: String
@@ -624,6 +665,8 @@ private struct InlineEditableSettingField: View {
   var onEditingChanged: (Bool) -> Void = { _ in }
 
   @State private var isEditing = false
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: 0) {
@@ -634,9 +677,10 @@ private struct InlineEditableSettingField: View {
         ),
         isSecure: isSecure,
         isEditing: isEditing,
-        onSubmit: save
+        onSubmit: save,
+        onCancel: cancel
       )
-      .padding(.leading, 8)
+      .padding(.leading, 9)
       .frame(
         width: Self.textAreaWidth,
         height: Self.fieldHeight,
@@ -645,31 +689,51 @@ private struct InlineEditableSettingField: View {
       .allowsHitTesting(isEditing)
 
       if isEditing {
-        HStack(spacing: 4) {
-          iconButton("checkmark", action: save)
-            .disabled(trimmedDraft.isEmpty)
-          iconButton("xmark", action: cancel)
+        HStack(spacing: 2) {
+          iconButton(
+            "checkmark",
+            tint: ShotPastePalette.accent,
+            help: L10n.Common.save,
+            action: save
+          )
+          .disabled(trimmedDraft.isEmpty)
+          iconButton(
+            "xmark",
+            tint: ShotPastePalette.secondaryText,
+            help: L10n.Common.cancel,
+            action: cancel
+          )
         }
         .frame(width: Self.actionAreaWidth, height: Self.fieldHeight)
       } else {
-        Color.clear
-          .frame(width: Self.actionAreaWidth, height: Self.fieldHeight)
+        HStack {
+          Spacer(minLength: 0)
+          Image(systemName: "pencil")
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .opacity(isHovering ? 0.85 : 0.35)
+            .padding(.trailing, 9)
+        }
+        .frame(width: Self.actionAreaWidth, height: Self.fieldHeight)
       }
     }
     .frame(width: Self.fieldWidth, height: Self.fieldHeight)
     .background(
-      RoundedRectangle(cornerRadius: 6, style: .continuous)
-        .fill(Color(nsColor: .controlBackgroundColor))
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .fill(isEditing ? ShotPastePalette.card : (isHovering ? ShotPastePalette.hover.opacity(0.65) : ShotPastePalette.card))
     )
     .overlay(
-      RoundedRectangle(cornerRadius: 6, style: .continuous)
-        .stroke(
-          isEditing ? Color.accentColor : Color.secondary.opacity(0.3),
-          lineWidth: isEditing ? 2 : 1
+      RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+        .strokeBorder(
+          isEditing ? ShotPastePalette.action : (isHovering ? ShotPastePalette.secondaryText.opacity(0.5) : ShotPastePalette.border),
+          lineWidth: isEditing ? 1.5 : 1
         )
     )
     .clipped()
     .contentShape(Rectangle())
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isEditing)
+    .onHover { isHovering = $0 }
     .onTapGesture {
       guard !isEditing else { return }
       beginEditing()
@@ -708,12 +772,19 @@ private struct InlineEditableSettingField: View {
     draft = value
   }
 
-  private func iconButton(_ systemName: String, action: @escaping () -> Void) -> some View {
+  private func iconButton(
+    _ systemName: String,
+    tint: Color,
+    help: String,
+    action: @escaping () -> Void
+  ) -> some View {
     Button(action: action) {
       Image(systemName: systemName)
-        .frame(width: 18, height: 18)
+        .font(.system(size: 11, weight: .semibold))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(ShotPasteIconButtonStyle(size: 22, cornerRadius: Size.radiusSm, isActiveTint: tint))
+    .help(help)
+    .accessibilityLabel(help)
   }
 }
 
@@ -722,6 +793,7 @@ struct LeftAlignedAppKitField: NSViewRepresentable {
   let isSecure: Bool
   let isEditing: Bool
   let onSubmit: () -> Void
+  var onCancel: () -> Void = {}
 
   func makeCoordinator() -> Coordinator {
     Coordinator(parent: self)
@@ -785,9 +857,15 @@ struct LeftAlignedAppKitField: NSViewRepresentable {
       textView _: NSTextView,
       doCommandBy commandSelector: Selector
     ) -> Bool {
-      guard commandSelector == #selector(NSResponder.insertNewline(_:)) else { return false }
-      parent.onSubmit()
-      return true
+      if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+        parent.onSubmit()
+        return true
+      }
+      if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+        parent.onCancel()
+        return true
+      }
+      return false
     }
   }
 }

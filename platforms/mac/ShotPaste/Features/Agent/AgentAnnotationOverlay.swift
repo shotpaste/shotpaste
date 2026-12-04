@@ -22,6 +22,7 @@ struct AgentIntentCaptureSelection: Equatable {
 struct AgentAnnotationDisplay: Identifiable {
   let displayID: CGDirectDisplayID
   let screenFrame: CGRect
+  let topSafeInset: CGFloat
   let backdropImage: NSImage
 
   var id: CGDirectDisplayID {
@@ -76,9 +77,11 @@ final class AgentAnnotationOverlayCoordinator {
       guard let displayID = screen.displayID,
             let snapshot = snapshots[displayID]
       else { return nil }
+      let topSafeInset = max(0, screen.frame.maxY - screen.visibleFrame.maxY)
       return AgentAnnotationDisplay(
         displayID: displayID,
         screenFrame: screen.frame,
+        topSafeInset: topSafeInset,
         backdropImage: NSImage(cgImage: snapshot.image, size: screen.frame.size)
       )
     }
@@ -282,9 +285,11 @@ private final class AgentAnnotationHostingView: NSHostingView<AnyView> {
 
 private struct AgentAnnotationRootView: View {
   @ObservedObject var session: AgentAnnotationSession
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var hasPushedCrosshair = false
   let display: AgentAnnotationDisplay
 
-  private let promptSize = CGSize(width: 390, height: 174)
+  private let promptSize = CGSize(width: 396, height: 178)
 
   var body: some View {
     GeometryReader { geometry in
@@ -295,12 +300,13 @@ private struct AgentAnnotationRootView: View {
           .contentShape(Rectangle())
           .gesture(anchorGesture(in: geometry.size))
 
-        Color.black.opacity(session.selectedDisplayID == nil ? 0.08 : 0.15)
+        Color.black.opacity(session.selectedDisplayID == nil ? 0.08 : 0.16)
           .allowsHitTesting(false)
 
         if session.selectedDisplayID == nil {
           AgentAnchorInstructionView()
-            .position(x: geometry.size.width / 2, y: 52)
+            .position(x: geometry.size.width / 2, y: max(52, display.topSafeInset + 32))
+            .transition(.opacity)
         }
 
         if session.selectedDisplayID == display.displayID,
@@ -311,6 +317,7 @@ private struct AgentAnnotationRootView: View {
           )
           AgentAnchorGlyph()
             .position(anchorPoint)
+            .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
 
           AgentPromptBubble(
             prompt: $session.prompt,
@@ -320,9 +327,33 @@ private struct AgentAnnotationRootView: View {
           )
           .frame(width: promptSize.width, height: promptSize.height)
           .position(promptCenter(anchor: anchorPoint, containerSize: geometry.size))
+          .transition(reduceMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity))
         }
       }
       .frame(width: geometry.size.width, height: geometry.size.height)
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion), value: session.selectedDisplayID)
+      .onHover { hovering in
+        updateCrosshairCursor(active: hovering && session.selectedDisplayID == nil)
+      }
+      .onChange(of: session.selectedDisplayID) { selectedDisplayID in
+        if selectedDisplayID != nil {
+          updateCrosshairCursor(active: false)
+        }
+      }
+      .onDisappear {
+        updateCrosshairCursor(active: false)
+      }
+    }
+  }
+
+  private func updateCrosshairCursor(active: Bool) {
+    if active {
+      guard !hasPushedCrosshair else { return }
+      NSCursor.crosshair.push()
+      hasPushedCrosshair = true
+    } else if hasPushedCrosshair {
+      NSCursor.pop()
+      hasPushedCrosshair = false
     }
   }
 
@@ -351,14 +382,19 @@ private struct AgentAnchorInstructionView: View {
   var body: some View {
     HStack(spacing: 8) {
       Image(systemName: "cursorarrow.click.2")
+        .font(.system(size: 13, weight: .semibold))
       Text(L10n.Agent.clickAnywherePrompt)
-        .font(.system(size: 13, weight: .medium))
+        .font(ShotPasteTypography.subheadline)
     }
     .foregroundColor(.white)
-    .padding(.horizontal, 14)
+    .padding(.horizontal, 15)
     .padding(.vertical, 9)
-    .background(.black.opacity(0.72), in: Capsule())
-    .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
+    .background(Color.black.opacity(0.76), in: Capsule())
+    .overlay(
+      Capsule()
+        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+    )
+    .shadow(color: .black.opacity(0.32), radius: 10, y: 4)
   }
 }
 
@@ -369,13 +405,13 @@ private struct AgentAnchorGlyph: View {
         .stroke(Color.white, lineWidth: 2)
         .frame(width: 28, height: 28)
       Circle()
-        .fill(Color.purple)
+        .fill(ShotPastePalette.action)
         .frame(width: 16, height: 16)
       Circle()
         .fill(Color.white)
         .frame(width: 5, height: 5)
     }
-    .shadow(color: .black.opacity(0.65), radius: 5, y: 2)
+    .shadow(color: .black.opacity(0.55), radius: 5, y: 2)
     .allowsHitTesting(false)
   }
 }
@@ -390,15 +426,18 @@ private struct AgentPromptBubble: View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
         Image(systemName: "sparkles")
-          .foregroundStyle(.purple)
-        Text(L10n.Agent.intentPromptTitle)
           .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(ShotPastePalette.accent)
+        Text(L10n.Agent.intentPromptTitle)
+          .font(ShotPasteTypography.headline)
+          .foregroundStyle(ShotPastePalette.text)
         Spacer()
         Button(action: onCancel) {
-          Image(systemName: "xmark.circle.fill")
-            .foregroundStyle(.secondary)
+          Image(systemName: "xmark")
+            .font(.system(size: 10.5, weight: .semibold))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShotPasteIconButtonStyle(size: 24, cornerRadius: 12))
+        .accessibilityLabel(L10n.Common.cancel)
       }
 
       AgentPromptTextEditor(
@@ -408,27 +447,27 @@ private struct AgentPromptBubble: View {
         onCancel: onCancel
       )
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(Color(nsColor: .textBackgroundColor).opacity(0.72))
-      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .background(ShotPastePalette.card, in: RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(ShotPastePalette.border, lineWidth: 1)
+      )
+      .clipShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
 
       HStack {
         Text(L10n.Agent.intentPromptHint)
-          .font(.system(size: 10))
-          .foregroundStyle(.secondary)
+          .font(ShotPasteTypography.caption)
+          .foregroundStyle(ShotPastePalette.secondaryText)
         Spacer()
         Button(L10n.Agent.runAction, action: onSubmit)
           .buttonStyle(.borderedProminent)
           .controlSize(.small)
-          .tint(.purple)
+          .tint(ShotPastePalette.action)
       }
     }
-    .padding(13)
-    .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 14))
-    .overlay(
-      RoundedRectangle(cornerRadius: 14)
-        .stroke(Color.white.opacity(0.2), lineWidth: 1)
-    )
-    .shadow(color: .black.opacity(0.42), radius: 18, y: 8)
+    .padding(14)
+    .background(ShotPastePanelBackground(cornerRadius: Size.radiusLg))
+    .shotPasteFloatingShadow(radius: 16, y: 6)
   }
 }
 

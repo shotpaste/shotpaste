@@ -57,16 +57,16 @@ struct StatusBadge: View {
       badgeSymbol
 
       Text(configuration.label)
-        .font(.caption.weight(.semibold))
+        .font(ShotPasteTypography.badge)
         .lineLimit(1)
     }
     .foregroundStyle(configuration.tint)
-    .padding(.horizontal, 8)
-    .padding(.vertical, 4)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 3.5)
     .background(configuration.tint.opacity(0.12), in: Capsule())
     .overlay {
       Capsule()
-        .stroke(configuration.tint.opacity(0.24), lineWidth: 1)
+        .strokeBorder(configuration.tint.opacity(0.26), lineWidth: 1)
     }
     .accessibilityElement(children: .combine)
     .accessibilityLabel(configuration.label)
@@ -83,7 +83,7 @@ struct StatusBadge: View {
     .frame(width: size, height: size)
     .overlay {
       Circle()
-        .stroke(configuration.tint.opacity(0.28), lineWidth: 1)
+        .strokeBorder(configuration.tint.opacity(0.28), lineWidth: 1)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(configuration.label)
@@ -99,7 +99,7 @@ struct StatusBadge: View {
         .frame(width: 12, height: 12)
     } else if let systemImage = configuration.systemImage {
       Image(systemName: systemImage)
-        .font(.caption2.weight(.semibold))
+        .font(.system(size: 10.5, weight: .semibold))
     }
   }
 }

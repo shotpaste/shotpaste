@@ -2,7 +2,7 @@
 //  TooltipView.swift
 //  ShotPaste
 //
-//  Reusable .hint() View extension — shows a styled tooltip on hover.
+//  Reusable .hint() View extension — shows a styled tooltip on hover with brief delay.
 //  Supports inline (hover the view) and icon variants (e.g. info circle).
 //
 
@@ -29,10 +29,6 @@ enum HintVariant {
 
 extension View {
   /// Adds a hint tooltip to the view.
-  ///
-  /// - Parameters:
-  ///   - text: The tooltip message to display.
-  ///   - variant: How the hint is displayed. Default is `.inline`.
   func hint(_ text: String, variant: HintVariant = .inline) -> some View {
     modifier(HintModifier(text: text, variant: variant))
   }
@@ -45,29 +41,63 @@ private struct HintModifier: ViewModifier {
   let variant: HintVariant
 
   @State private var isHovering = false
+  @State private var isPopoverPresented = false
+  @State private var hoverTask: DispatchWorkItem?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     switch variant {
     case .inline:
       content
-        .onHover { hovering in isHovering = hovering }
-        .popover(isPresented: $isHovering, arrowEdge: .bottom) {
+        .onHover { handleHover($0) }
+        .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
           HintPopoverContent(text: text)
         }
+        .onDisappear { cancelPendingHover() }
 
     case .icon(let style):
-      HStack(spacing: 4) {
+      HStack(spacing: 5) {
         content
 
         Image(systemName: style.systemImage)
-          .font(.system(size: 11))
-          .foregroundColor(.secondary)
-          .onHover { hovering in isHovering = hovering }
-          .popover(isPresented: $isHovering, arrowEdge: .bottom) {
+          .font(.system(size: 12, weight: .regular))
+          .foregroundStyle(isHovering ? ShotPastePalette.accent : ShotPastePalette.secondaryText)
+          .frame(width: 18, height: 18)
+          .contentShape(Circle())
+          .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+          .onHover { handleHover($0) }
+          .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
             HintPopoverContent(text: text)
           }
+          .accessibilityLabel(text)
       }
+      .onDisappear { cancelPendingHover() }
     }
+  }
+
+  private func handleHover(_ hovering: Bool) {
+    isHovering = hovering
+    hoverTask?.cancel()
+    hoverTask = nil
+
+    if hovering {
+      let workItem = DispatchWorkItem {
+        if isHovering {
+          isPopoverPresented = true
+        }
+      }
+      hoverTask = workItem
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: workItem)
+    } else {
+      isPopoverPresented = false
+    }
+  }
+
+  private func cancelPendingHover() {
+    hoverTask?.cancel()
+    hoverTask = nil
+    isHovering = false
+    isPopoverPresented = false
   }
 }
 
@@ -78,11 +108,11 @@ private struct HintPopoverContent: View {
 
   var body: some View {
     Text(text)
-      .font(.system(size: 11))
-      .foregroundColor(.primary)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
+      .font(ShotPasteTypography.caption)
+      .foregroundStyle(ShotPastePalette.text)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 8)
       .fixedSize(horizontal: false, vertical: true)
-      .frame(maxWidth: 260, alignment: .leading)
+      .frame(maxWidth: 280, alignment: .leading)
   }
 }

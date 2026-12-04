@@ -237,6 +237,7 @@ private final class HoldCircleView: NSView {
     ringLayer.fillColor = nil
     ringLayer.strokeColor = color.cgColor
     ringLayer.lineWidth = ringWidth
+    ringLayer.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
     ringLayer.frame = bounds
 
     ringLayer.opacity = 0

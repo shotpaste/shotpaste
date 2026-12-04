@@ -23,6 +23,7 @@ struct ShortcutRecorderView: View {
   @State private var isRecording = false
   @State private var eventMonitor: Any?
   @State private var didSuspendGlobalShortcuts = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(
     label: String,
@@ -47,30 +48,37 @@ struct ShortcutRecorderView: View {
   var body: some View {
     HStack(spacing: 12) {
       Image(systemName: icon)
-        .font(.title2)
-        .foregroundColor(.secondary)
-        .frame(width: 28)
+        .font(.system(size: 16, weight: .regular))
+        .foregroundStyle(ShotPastePalette.secondaryText)
+        .frame(width: 28, height: 28)
 
       VStack(alignment: .leading, spacing: 2) {
         Text(label)
-          .fontWeight(.medium)
+          .font(ShotPasteTypography.body)
+          .foregroundStyle(ShotPastePalette.text)
         if !description.isEmpty {
           Text(description)
-            .font(.caption)
-            .foregroundColor(.secondary)
+            .font(ShotPasteTypography.caption)
+            .foregroundStyle(ShotPastePalette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
 
-      Spacer()
+      Spacer(minLength: 8)
 
       Button {
         startRecording()
       } label: {
         if isRecording {
-          Text(L10n.ShortcutRecorder.pressKeys)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundColor(.accentColor)
-            .frame(minWidth: 100)
+          HStack(spacing: 6) {
+            Circle()
+              .fill(ShotPastePalette.action)
+              .frame(width: 6, height: 6)
+            Text(L10n.ShortcutRecorder.pressKeys)
+              .font(ShotPasteTypography.subheadline)
+              .foregroundStyle(ShotPastePalette.accent)
+          }
+          .frame(minWidth: 108, minHeight: 24)
         } else if let shortcut {
           KeyCapGroupView(parts: shortcut.displayParts)
         } else {
@@ -81,6 +89,12 @@ struct ShortcutRecorderView: View {
       .shortcutValidationHighlight(issue: validationIssue)
       .disabled(!isInteractionEnabled)
       .help(isInteractionEnabled ? L10n.ShortcutRecorder.clickToRecord : L10n.ShortcutRecorder.turnOnToEdit)
+      .accessibilityLabel(label)
+      .accessibilityValue(
+        isRecording
+          ? L10n.ShortcutRecorder.pressKeys
+          : (shortcut?.displayParts.joined(separator: " ") ?? L10n.PreferencesShortcuts.setShortcut)
+      )
 
       ShortcutResetButton(
         isDisabled: !isInteractionEnabled || isRecording || shortcut == defaultShortcut,
@@ -88,18 +102,17 @@ struct ShortcutRecorderView: View {
       )
 
       if let toggleBinding {
-        HStack(spacing: 6) {
-          Text(toggleBinding.wrappedValue ? L10n.Common.on : L10n.Common.off)
-            .font(.caption)
-            .foregroundColor(.secondary)
-
-          Toggle("", isOn: toggleBinding)
-            .labelsHidden()
-        }
+        Toggle("", isOn: toggleBinding)
+          .labelsHidden()
+          .toggleStyle(.switch)
+          .controlSize(.small)
+          .accessibilityLabel(label)
+          .accessibilityValue(toggleBinding.wrappedValue ? L10n.Common.on : L10n.Common.off)
       }
     }
     .padding(.vertical, 4)
     .opacity(rowOpacity)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: rowOpacity)
     .onChange(of: isInteractionEnabled) { newValue in
       if !newValue {
         stopRecording()
@@ -120,7 +133,7 @@ struct ShortcutRecorderView: View {
 
   private var rowOpacity: Double {
     guard let isEnabled else { return 1 }
-    return isEnabled.wrappedValue ? 1 : 0.62
+    return isEnabled.wrappedValue ? 1 : 0.58
   }
 
   private var isInteractionEnabled: Bool {
@@ -196,72 +209,95 @@ struct EmptyShortcutCTAView: View {
 
   var body: some View {
     HStack(spacing: 5) {
-      Image(systemName: "return")
+      Image(systemName: "plus.circle")
         .font(.system(size: 11, weight: .semibold))
       Text(title)
-        .font(.system(size: 12, weight: .medium))
+        .font(ShotPasteTypography.subheadline)
     }
-    .foregroundColor(.accentColor)
-    .frame(minWidth: minWidth)
+    .foregroundStyle(ShotPastePalette.accent)
+    .frame(minWidth: minWidth, minHeight: 22)
   }
 }
 
 struct ShortcutResetButton: View {
   let isDisabled: Bool
   let action: () -> Void
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Button(action: action) {
       Image(systemName: "arrow.counterclockwise")
-        .font(.system(size: 12, weight: .semibold))
-        .frame(width: 18, height: 18)
-        .foregroundColor(.secondary)
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(isDisabled ? ShotPastePalette.secondaryText.opacity(0.4) : ShotPastePalette.secondaryText)
+        .frame(width: 24, height: 24)
+        .background(
+          RoundedRectangle(cornerRadius: Size.radiusSm, style: .continuous)
+            .fill(isHovering && !isDisabled ? ShotPastePalette.hover : Color.clear)
+        )
     }
-    .buttonStyle(.borderless)
+    .buttonStyle(.plain)
     .disabled(isDisabled)
+    .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+    .onHover { isHovering = $0 }
     .help(L10n.Common.resetToDefault)
     .accessibilityLabel(L10n.Common.resetToDefault)
   }
 }
 
-/// Transparent button style for keycap-based shortcut recorder; keycaps provide visual affordance
+/// Interactive pill button style for keycap-based shortcut recorder
 struct ShortcutKeycapButtonStyle: ButtonStyle {
   let isRecording: Bool
-  var horizontalPadding: CGFloat = 6
+  var horizontalPadding: CGFloat = 7
   var verticalPadding: CGFloat = 4
+
+  @State private var isHovering = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isEnabled) private var isEnabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .padding(.horizontal, horizontalPadding)
       .padding(.vertical, verticalPadding)
       .background(
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
-          .fill(isRecording ? Color.accentColor.opacity(0.08) : Color.clear)
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .fill(backgroundColor(isPressed: configuration.isPressed))
       )
       .overlay(
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
-          .strokeBorder(
-            isRecording ? Color.accentColor.opacity(0.5) : Color.clear,
-            lineWidth: 1
-          )
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
+          .strokeBorder(borderColor, lineWidth: isRecording ? 1.5 : 1)
       )
-      .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-      .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-      .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+      .contentShape(RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous))
+      .scaleEffect(configuration.isPressed && isEnabled && !reduceMotion ? 0.97 : 1.0)
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: configuration.isPressed)
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isHovering)
+      .animation(ShotPasteMotion.resolve(ShotPasteMotion.quick, reduceMotion: reduceMotion), value: isRecording)
+      .onHover { isHovering = $0 }
+  }
+
+  private func backgroundColor(isPressed: Bool) -> Color {
+    if isRecording { return ShotPastePalette.accentSubtle }
+    if isPressed && isEnabled { return ShotPastePalette.pressed }
+    if isHovering && isEnabled { return ShotPastePalette.hover }
+    return Color.clear
+  }
+
+  private var borderColor: Color {
+    if isRecording { return ShotPastePalette.accent }
+    if isHovering && isEnabled { return ShotPastePalette.border }
+    return Color.clear
   }
 }
 
 // MARK: - Validation Highlight + Popover
 
 /// Lightweight coordinator ensuring only one validation popover is visible at a time.
-/// Uses a closure callback to dismiss the previous popover — no Combine import needed.
 @MainActor
 enum ShortcutValidationPopoverCoordinator {
   private static var activeDismiss: (() -> Void)?
   private static var activeID: String?
 
   static func show(id: String, dismiss: @escaping () -> Void) {
-    // Dismiss previous if different
     if activeID != id {
       activeDismiss?()
     }
@@ -276,29 +312,29 @@ enum ShortcutValidationPopoverCoordinator {
   }
 }
 
-/// Popover content for validation messages — styled for macOS popover chrome.
+/// Popover content for validation messages — styled with ShotPaste tokens.
 private struct ShortcutValidationPopoverContent: View {
   let issue: ShortcutValidationIssue
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 8) {
       Image(systemName: iconName)
-        .font(.system(size: 11, weight: .semibold))
-        .foregroundColor(accentColor)
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(accentColor)
 
       Text(issue.message)
-        .font(.system(size: 12, weight: .medium))
-        .foregroundColor(.primary)
-        .lineLimit(2)
+        .font(ShotPasteTypography.subheadline)
+        .foregroundStyle(ShotPastePalette.text)
+        .lineLimit(3)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 6)
-    .frame(minWidth: 160, maxWidth: 260)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 8)
+    .frame(minWidth: 168, maxWidth: 280, alignment: .leading)
   }
 
   private var accentColor: Color {
-    issue.severity == .error ? .red : .orange
+    issue.severity == .error ? ShotPastePalette.danger : ShotPastePalette.warning
   }
 
   private var iconName: String {
@@ -306,25 +342,26 @@ private struct ShortcutValidationPopoverContent: View {
   }
 }
 
-/// ViewModifier: red/orange pill highlight on keycap + macOS popover tooltip.
+/// ViewModifier: red/amber pill highlight on keycap + macOS popover tooltip.
 struct ShortcutValidationHighlightModifier: ViewModifier {
   let issue: ShortcutValidationIssue?
 
   @State private var showPopover = false
   @State private var dismissTask: DispatchWorkItem?
   @State private var instanceID = UUID().uuidString
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     content
       .background(
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
           .fill(pillFill)
-          .animation(.easeOut(duration: 0.2), value: issue)
+          .animation(ShotPasteMotion.resolve(ShotPasteMotion.standard, reduceMotion: reduceMotion), value: issue)
       )
       .overlay(
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
+        RoundedRectangle(cornerRadius: Size.radiusMd, style: .continuous)
           .strokeBorder(pillBorder, lineWidth: 1)
-          .animation(.easeOut(duration: 0.2), value: issue)
+          .animation(ShotPasteMotion.resolve(ShotPasteMotion.standard, reduceMotion: reduceMotion), value: issue)
       )
       .popover(
         isPresented: $showPopover,
@@ -338,12 +375,11 @@ struct ShortcutValidationHighlightModifier: ViewModifier {
       .onChange(of: issue) { newIssue in
         dismissTask?.cancel()
         if newIssue != nil {
-          // Dismiss any other active popover first
           ShortcutValidationPopoverCoordinator.show(id: instanceID) { [self] in
             dismissTask?.cancel()
             showPopover = false
           }
-          withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+          withAnimation(ShotPasteMotion.resolve(ShotPasteMotion.snappySpring, reduceMotion: reduceMotion)) {
             showPopover = true
           }
           let task = DispatchWorkItem { [self] in
@@ -367,15 +403,15 @@ struct ShortcutValidationHighlightModifier: ViewModifier {
   private var pillFill: Color {
     guard let issue else { return .clear }
     return issue.severity == .error
-      ? Color.red.opacity(0.12)
-      : Color.orange.opacity(0.12)
+      ? ShotPastePalette.dangerSubtle
+      : ShotPastePalette.warningSubtle
   }
 
   private var pillBorder: Color {
     guard let issue else { return .clear }
     return issue.severity == .error
-      ? Color.red.opacity(0.35)
-      : Color.orange.opacity(0.35)
+      ? ShotPastePalette.danger.opacity(0.4)
+      : ShotPastePalette.warning.opacity(0.4)
   }
 }
 

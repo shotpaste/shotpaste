@@ -190,7 +190,7 @@ final class DrawingCanvasNSView: NSView {
     // Enable mouse tracking for cursor updates
     let trackingArea = NSTrackingArea(
       rect: .zero,
-      options: [.activeInKeyWindow, .inVisibleRect, .mouseMoved],
+      options: [.activeInKeyWindow, .inVisibleRect, .mouseMoved, .mouseEnteredAndExited],
       owner: self,
       userInfo: nil
     )
@@ -1327,11 +1327,13 @@ final class DrawingCanvasNSView: NSView {
   }
 
   private func drawSelectionBounds(_ bounds: CGRect, in context: CGContext) {
-    context.setStrokeColor(NSColor.systemBlue.cgColor)
-    context.setLineWidth(1)
-    context.setLineDash(phase: 0, lengths: [4, 4])
+    let inverseScale = 1 / max(displayScale, 0.0001)
+    context.saveGState()
+    context.setStrokeColor(ShotPastePalette.nsAccent.cgColor)
+    context.setLineWidth(1.25 * inverseScale)
+    context.setLineDash(phase: 0, lengths: [4 * inverseScale, 4 * inverseScale])
     context.stroke(bounds)
-    context.setLineDash(phase: 0, lengths: [])
+    context.restoreGState()
   }
 
   /// Selection underlay for freeform strokes: a soft accent-colored glow painted
@@ -1377,21 +1379,32 @@ final class DrawingCanvasNSView: NSView {
   }
 
   private func drawResizeHandles(for annotation: AnnotationItem, in context: CGContext) {
+    let inverseScale = 1 / max(displayScale, 0.0001)
+    context.saveGState()
     context.setFillColor(NSColor.white.cgColor)
-    context.setStrokeColor(NSColor.systemBlue.cgColor)
-    context.setLineWidth(1)
+    context.setStrokeColor(ShotPastePalette.nsAccent.cgColor)
+    context.setLineWidth(1.5 * inverseScale)
+    context.setShadow(
+      offset: CGSize(width: 0, height: -1 * inverseScale),
+      blur: 2.5 * inverseScale,
+      color: NSColor.black.withAlphaComponent(0.28).cgColor
+    )
 
     for (handle, rect) in resizeHandleRects(for: annotation, inDisplayCoordinates: false) {
       switch handle {
       case .lineStart, .lineEnd:
-        // Circular endpoint grips for line/arrow endpoint editing.
         context.fillEllipse(in: rect)
         context.strokeEllipse(in: rect)
       default:
-        context.fill(rect)
-        context.stroke(rect)
+        let cornerRadius = 2.0 * inverseScale
+        let path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+        context.addPath(path)
+        context.fillPath()
+        context.addPath(path)
+        context.strokePath()
       }
     }
+    context.restoreGState()
   }
 
   private func drawAreaSelectionPreview(in context: CGContext) {
@@ -1407,19 +1420,25 @@ final class DrawingCanvasNSView: NSView {
     ).standardized
     guard rect.width > 0 || rect.height > 0 else { return }
 
-    context.setFillColor(NSColor.systemBlue.withAlphaComponent(0.12).cgColor)
+    let inverseScale = 1 / max(displayScale, 0.0001)
+    context.saveGState()
+    context.setFillColor(ShotPastePalette.nsAccent.withAlphaComponent(0.12).cgColor)
     context.fill(rect)
-    context.setStrokeColor(NSColor.systemBlue.cgColor)
-    context.setLineWidth(1)
-    context.setLineDash(phase: 0, lengths: [5, 3])
+    context.setStrokeColor(ShotPastePalette.nsAccent.cgColor)
+    context.setLineWidth(1.25 * inverseScale)
+    context.setLineDash(phase: 0, lengths: [5 * inverseScale, 3 * inverseScale])
     context.stroke(rect)
-    context.setLineDash(phase: 0, lengths: [])
+    context.restoreGState()
   }
 
   // MARK: - Cursor Management
 
   override func mouseMoved(with event: NSEvent) {
     updateCursor(for: event)
+  }
+
+  override func mouseExited(with _: NSEvent) {
+    NSCursor.arrow.set()
   }
 
   private func updateCursor(for event: NSEvent) {
@@ -1454,15 +1473,24 @@ final class DrawingCanvasNSView: NSView {
       return
     }
 
-    // Default cursor
-    NSCursor.arrow.set()
+    // Tool-appropriate default cursor
+    switch state.selectedTool {
+    case .selection:
+      NSCursor.arrow.set()
+    case .text:
+      NSCursor.iBeam.set()
+    default:
+      NSCursor.crosshair.set()
+    }
   }
 
   private func setCursorForHandle(_ handle: ResizeHandle) {
     switch handle {
-    case .topLeft, .bottomRight, .lineStart, .lineEnd:
-      NSCursor.crosshair.set()
+    case .topLeft, .bottomRight:
+      InlineAreaResizeCursor.diagonal(nwse: true).set()
     case .topRight, .bottomLeft:
+      InlineAreaResizeCursor.diagonal(nwse: false).set()
+    case .lineStart, .lineEnd:
       NSCursor.crosshair.set()
     case .top, .bottom:
       NSCursor.resizeUpDown.set()

@@ -14,9 +14,12 @@ struct QuickAccessStackView: View {
 
   var body: some View {
     let visibleItems = manager.items.filter { !(manager.hideCardWhenWindowOpen && $0.isWindowOpen) }
+    let isTopAligned = manager.position.isTopSide
 
     VStack(spacing: QuickAccessLayout.cardSpacing) {
-      Spacer(minLength: 0)
+      if !isTopAligned {
+        Spacer(minLength: 0)
+      }
       ForEach(visibleItems) { item in
         QuickAccessCardView(
           item: item,
@@ -24,24 +27,31 @@ struct QuickAccessStackView: View {
           onHover: nil
         )
         .id(item.id)
-        .transition(cardTransition(for: item))
+        .transition(cardTransition(for: item, isTopAligned: isTopAligned))
+      }
+      if isTopAligned {
+        Spacer(minLength: 0)
       }
     }
     .frame(width: QuickAccessLayout.scaledCardWidth(manager.overlayScale))
     .padding(QuickAccessLayout.containerPadding)
-    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: visibleItems.count)
+    .animation(
+      ShotPasteMotion.resolve(ShotPasteMotion.gentleSpring, reduceMotion: reduceMotion),
+      value: visibleItems.count
+    )
   }
 
-  private func cardTransition(for _: QuickAccessItem) -> AnyTransition {
+  private func cardTransition(for _: QuickAccessItem, isTopAligned: Bool) -> AnyTransition {
     if reduceMotion {
       return .opacity
     }
 
     switch manager.animationStyle {
     case .scale:
+      let anchor: UnitPoint = isTopAligned ? .top : .bottom
       return .asymmetric(
-        insertion: .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity),
-        removal: .scale(scale: 0.8, anchor: .bottom).combined(with: .opacity)
+        insertion: .scale(scale: 0.9, anchor: anchor).combined(with: .opacity),
+        removal: .scale(scale: 0.84, anchor: anchor).combined(with: .opacity)
       )
     case .slide:
       let edge: Edge = manager.position.isLeftSide ? .leading : .trailing

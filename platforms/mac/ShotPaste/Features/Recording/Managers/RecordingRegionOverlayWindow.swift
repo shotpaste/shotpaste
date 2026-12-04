@@ -804,6 +804,12 @@ final class RecordingRegionOverlayView: NSView {
       let borderArea = clampedRect.insetBy(dx: -handlePadding, dy: -handlePadding)
       if borderArea.intersects(dirtyRect) {
         let borderPath = NSBezierPath(rect: clampedRect)
+        if !showDim {
+          let shadowPath = NSBezierPath(rect: clampedRect)
+          shadowPath.lineWidth = borderWidth + 1.5
+          NSColor.black.withAlphaComponent(0.35).setStroke()
+          shadowPath.stroke()
+        }
         borderPath.lineWidth = borderWidth
         borderColor.setStroke()
         borderPath.stroke()
@@ -1160,28 +1166,37 @@ final class RecordingRegionOverlayView: NSView {
     borderColor.setStroke()
     borderPath.stroke()
 
-    // Draw size indicator (show full screen-space dimensions, not clipped)
-    let sizeText = "\(Int(screenRect.width)) x \(Int(screenRect.height))"
+    // Draw size indicator (show full screen-space dimensions, matching One Shot pill)
+    let sizeText = "\(Int(screenRect.width)) × \(Int(screenRect.height))"
     let attributes: [NSAttributedString.Key: Any] = [
-      .font: NSFont.systemFont(ofSize: 12, weight: .medium),
-      .foregroundColor: NSColor.white,
+      .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold),
+      .foregroundColor: ShotPastePalette.nsText,
     ]
     let textSize = sizeText.size(withAttributes: attributes)
+    let pillWidth = ceil(textSize.width) + 16
+    let pillHeight = ceil(textSize.height) + 8
     var textRect = CGRect(
-      x: localRect.maxX - textSize.width - 8,
-      y: localRect.minY - textSize.height - 8,
-      width: textSize.width + 8,
-      height: textSize.height + 4
+      x: localRect.maxX - pillWidth,
+      y: localRect.minY - pillHeight - 8,
+      width: pillWidth,
+      height: pillHeight
     )
-    if textRect.minY < 0 {
-      textRect.origin.y = localRect.maxY + 4
+    if textRect.minY < 4 {
+      textRect.origin.y = localRect.maxY + 8
     }
-    if textRect.maxX > bounds.maxX {
-      textRect.origin.x = localRect.minX
+    if textRect.maxX > bounds.maxX - 4 {
+      textRect.origin.x = max(4, localRect.minX)
     }
 
-    NSColor.black.withAlphaComponent(0.7).setFill()
-    NSBezierPath(roundedRect: textRect, xRadius: 4, yRadius: 4).fill()
-    sizeText.draw(at: CGPoint(x: textRect.minX + 4, y: textRect.minY + 2), withAttributes: attributes)
+    let pillPath = NSBezierPath(roundedRect: textRect, xRadius: Size.radiusMd, yRadius: Size.radiusMd)
+    ShotPastePalette.nsChrome.setFill()
+    pillPath.fill()
+    ShotPastePalette.nsBorder.setStroke()
+    pillPath.lineWidth = 1
+    pillPath.stroke()
+    sizeText.draw(
+      at: CGPoint(x: textRect.minX + 8, y: textRect.minY + 4),
+      withAttributes: attributes
+    )
   }
 }
