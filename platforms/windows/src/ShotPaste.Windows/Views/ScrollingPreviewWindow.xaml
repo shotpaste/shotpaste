@@ -8,8 +8,8 @@
         ShowActivated="False" Focusable="False" IsHitTestVisible="False" Topmost="True"
         AutomationProperties.AutomationId="ScrollingPreviewWindow"
         AutomationProperties.Name="{loc:Localized Key='滚动截屏实时预览轨道'}">
-  <Border CornerRadius="{DynamicResource Radius.Xs}" BorderBrush="{DynamicResource HudBorderBrush}"
-          BorderThickness="1" ClipToBounds="True">
+  <Border CornerRadius="{DynamicResource Radius.Sm}" Background="{DynamicResource HudPreviewBrush}"
+          BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" ClipToBounds="True">
     <Image x:Name="PreviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
   </Border>
 </Window>

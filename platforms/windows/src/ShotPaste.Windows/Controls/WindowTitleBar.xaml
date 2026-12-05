@@ -1,6 +1,6 @@
 <UserControl x:Class="ShotPaste.Windows.Controls.WindowTitleBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:loc="clr-namespace:ShotPaste.Windows.Services"
+             xmlns:loc="clr-namespace:ShotPaste.Windows.Services"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ShotPaste.Windows.Controls"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
@@ -8,37 +8,114 @@
              MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibility"/>
-    <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource HudIconButton}">
+    <Style x:Key="CaptionButton" TargetType="Button">
       <Setter Property="Width" Value="{DynamicResource Window.CaptionButtonWidth}"/>
-      <Setter Property="Height" Value="32"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
       <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="1" CornerRadius="{DynamicResource Radius.Sm}"
+                      BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                      Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                      CornerRadius="{DynamicResource Radius.Sm}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource PressedBackgroundBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource DangerBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/></Trigger>
-      </Style.Triggers>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="1" CornerRadius="{DynamicResource Radius.Sm}"
+                      BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                      Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                      CornerRadius="{DynamicResource Radius.Sm}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource DangerFillBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
   </UserControl.Resources>
-  <Grid Background="{DynamicResource TitleBarBrush}">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False">
-      <Image Source="../Assets/shotpaste-icon.png" Width="18" Height="18" Margin="0,0,9,0"/>
-      <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                 Foreground="{DynamicResource TextBrush}" FontSize="{DynamicResource FontSize.Body}"
-                 FontWeight="{DynamicResource FontWeight.SectionHeader}" VerticalAlignment="Center"/>
-    </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,6,0" VerticalAlignment="Center">
-      <Button Content="{StaticResource Icon.Minimize}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource CaptionButton}"
-              Visibility="{Binding ShowMinimize, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
-              Click="OnMinimize" ToolTip="{loc:Localized Key='最小化'}"/>
-      <Button x:Name="MaximizeButton" Content="{StaticResource Icon.Maximize}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource CaptionButton}"
-              Visibility="{Binding ShowMaximize, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
-              Click="OnMaximize" ToolTip="{loc:Localized Key='最大化'}"/>
-      <Button Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource CloseCaptionButton}"
-              Visibility="{Binding ShowClose, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
-              Click="OnClose" ToolTip="{loc:Localized Key='关闭'}"/>
-    </StackPanel>
-  </Grid>
+  <Border Background="{DynamicResource TitleBarBrush}" SnapsToDevicePixels="True">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False">
+          <Image Source="../Assets/shotpaste-icon.png" Width="18" Height="18" Margin="0,0,9,0"/>
+          <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                     Foreground="{DynamicResource TextBrush}" FontSize="{DynamicResource FontSize.Body}"
+                     FontWeight="{DynamicResource FontWeight.SectionHeader}" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,7,0" VerticalAlignment="Center">
+          <Button Content="{StaticResource Icon.Minimize}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                  Style="{StaticResource CaptionButton}"
+                  Visibility="{Binding ShowMinimize, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
+                  Click="OnMinimize" ToolTip="{loc:Localized Key='最小化'}"
+                  AutomationProperties.Name="{loc:Localized Key='最小化'}"/>
+          <Button x:Name="MaximizeButton" Content="{StaticResource Icon.Maximize}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                  Style="{StaticResource CaptionButton}" Margin="2,0,0,0"
+                  Visibility="{Binding ShowMaximize, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
+                  Click="OnMaximize" ToolTip="{loc:Localized Key='最大化'}"
+                  AutomationProperties.Name="{loc:Localized Key='最大化'}"/>
+          <Button Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                  Style="{StaticResource CloseCaptionButton}" Margin="2,0,0,0"
+                  Visibility="{Binding ShowClose, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"
+                  Click="OnClose" ToolTip="{loc:Localized Key='关闭'}"
+                  AutomationProperties.Name="{loc:Localized Key='关闭'}"/>
+        </StackPanel>
+      </Grid>
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource DividerBrush}"
+              Visibility="{Binding ShowDivider, RelativeSource={RelativeSource AncestorType={x:Type local:WindowTitleBar}}, Converter={StaticResource BooleanToVisibility}}"/>
+    </Grid>
+  </Border>
 </UserControl>

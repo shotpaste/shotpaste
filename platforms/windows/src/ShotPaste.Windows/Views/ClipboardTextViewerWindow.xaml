@@ -3,27 +3,50 @@
         xmlns:loc="clr-namespace:ShotPaste.Windows.Services"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:ShotPaste.Windows.Controls"
-        Title="{loc:Localized Key='剪贴板文本', IsWindowTitle=True}" Width="760" Height="560" MinWidth="520" MinHeight="360"
-        WindowStyle="None" AutomationProperties.AutomationId="ClipboardTextViewer">
+        Title="{loc:Localized Key='剪贴板文本', IsWindowTitle=True}" Width="780" Height="560" MinWidth="540" MinHeight="380"
+        WindowStyle="None" WindowStartupLocation="CenterScreen" PreviewKeyDown="OnWindowPreviewKeyDown"
+        AutomationProperties.AutomationId="ClipboardTextViewer">
   <Grid Background="{DynamicResource WindowBackdropBrush}">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
     <controls:WindowTitleBar/>
-  <Grid Grid.Row="1" Margin="18">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,10">
-      <TextBlock x:Name="LengthText" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Foreground="{DynamicResource SecondaryTextBrush}"
-                 TextWrapping="Wrap" TextAlignment="Right" MaxWidth="460"/>
-    </DockPanel>
-    <TextBox x:Name="FullText" Grid.Row="1" AutomationProperties.AutomationId="ClipboardFullText"
-             IsReadOnly="True" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
-             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-             FontFamily="Cascadia Mono, Consolas" FontSize="13" Padding="12"/>
-    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button x:Name="CopyButton" Content="{loc:Localized Key='复制全文'}" Click="OnCopy" IsEnabled="False"
-              AutomationProperties.AutomationId="ClipboardTextCopy" Margin="0,0,8,0"/>
-      <Button x:Name="CloseButton" Content="{loc:Localized Key='关闭'}" Click="OnClose" AutomationProperties.AutomationId="ClipboardTextClose"/>
-    </StackPanel>
-  </Grid>
+    <Grid Grid.Row="1" Margin="20,14,20,16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,10">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="28" Height="28" CornerRadius="{DynamicResource Radius.Sm}" Background="{DynamicResource SurfaceSubtleBrush}"
+                  BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" Margin="0,0,10,0">
+            <ContentControl Content="{StaticResource Icon.Clipboard}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                            Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock x:Name="LengthText" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusText" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"
+                     TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" MaxWidth="380" Margin="12,0,10,0"/>
+          <Button x:Name="WrapToggleButton" Content="{StaticResource Icon.TextWrap}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                  Style="{StaticResource HudIconButton}" Width="28" Height="28" Click="OnToggleWrap"/>
+        </StackPanel>
+      </DockPanel>
+      <TextBox x:Name="FullText" Grid.Row="1" AutomationProperties.AutomationId="ClipboardFullText"
+               IsReadOnly="True" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+               VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+               FontFamily="{DynamicResource Font.Mono}" FontSize="13" Padding="14"/>
+    </Grid>
+    <Border Grid.Row="2" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource DividerBrush}"
+            BorderThickness="0,1,0,0" Padding="20,12">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="CopyButton" Style="{StaticResource AccentButton}" Content="{loc:Localized Key='复制全文'}" Click="OnCopy"
+                IsEnabled="False" MinWidth="92" AutomationProperties.AutomationId="ClipboardTextCopy" Margin="0,0,8,0"/>
+        <Button x:Name="CloseButton" Content="{loc:Localized Key='关闭'}" Click="OnClose" MinWidth="82"
+                AutomationProperties.AutomationId="ClipboardTextClose"/>
+      </StackPanel>
+    </Border>
   </Grid>
 </Window>

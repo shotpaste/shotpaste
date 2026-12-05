@@ -61,9 +61,13 @@ public partial class ScrollingProgressWindow : Window
         SaveRecoveryPanel.Visibility = Visibility.Collapsed;
         CancelButton.IsEnabled = true;
         PrimaryButton.IsEnabled = true;
+        PrimaryButton.ClearValue(WidthProperty);
+        PrimaryButton.ClearValue(HeightProperty);
         PrimaryButton.Content = PrimaryActionLabel(_phase);
         PrimaryButton.ContentTemplate = null;
         PrimaryButton.Padding = new Thickness(14, 5, 14, 5);
+        PrimaryButton.Margin = new Thickness(0);
+        PrimaryButton.ToolTip = LocalizationService.TranslatePhrase("开始截取");
         Grid.SetColumn(PrimaryButton, 0);
         Grid.SetColumn(CancelButton, 1);
         CancelButton.Margin = new Thickness(8, 0, 0, 0);
@@ -103,8 +107,9 @@ public partial class ScrollingProgressWindow : Window
         PrimaryButton.Content = FindResource("Icon.Check");
         PrimaryButton.ContentTemplate = FindResource("Icon.Template") as DataTemplate;
         PrimaryButton.Padding = new Thickness(0);
-        PrimaryButton.Width = 30;
-        PrimaryButton.Height = 28;
+        PrimaryButton.Width = 32;
+        PrimaryButton.Height = 32;
+        PrimaryButton.ToolTip = LocalizationService.TranslatePhrase("完成");
         Grid.SetColumn(CancelButton, 0);
         Grid.SetColumn(PrimaryButton, 1);
         CancelButton.Margin = new Thickness(0);
@@ -149,7 +154,7 @@ public partial class ScrollingProgressWindow : Window
         _phase = ScrollingProgressPhase.SaveFailed;
         CompactHud.Visibility = Visibility.Collapsed;
         SaveRecoveryPanel.Visibility = Visibility.Visible;
-        RecoveryDetail.Text = detail;
+        RecoveryDetail.Text = LocalizationService.TranslatePhrase(detail);
         _saveRecovery = new TaskCompletionSource<ScrollingSaveRecoveryAction>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         SetNoActivate(false);

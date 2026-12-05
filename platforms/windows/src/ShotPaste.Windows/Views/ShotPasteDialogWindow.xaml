@@ -3,33 +3,41 @@
         xmlns:loc="clr-namespace:ShotPaste.Windows.Services"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:ShotPaste.Windows.Controls"
-        Title="{loc:Localized Key='ShotPaste', IsWindowTitle=True}" Width="430" MinWidth="430" MaxWidth="680" SizeToContent="Height" MinHeight="190" MaxHeight="640"
+        Title="{loc:Localized Key='ShotPaste', IsWindowTitle=True}" Width="440" MinWidth="440" MaxWidth="680" SizeToContent="Height" MinHeight="192" MaxHeight="640"
         WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" Background="{DynamicResource WindowBackdropBrush}"
         AutomationProperties.AutomationId="ShotPasteDialog">
   <Grid Background="{DynamicResource WindowBackdropBrush}">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
     <controls:WindowTitleBar ShowMinimize="False" ShowMaximize="False"/>
-    <Grid Grid.Row="1" Margin="22,18,22,20">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border x:Name="IconBackground" Width="38" Height="38" CornerRadius="{DynamicResource Radius.Pill}" Margin="0,1,14,0" VerticalAlignment="Top">
-        <Path x:Name="IconPath" Width="20" Height="20" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource AccentForegroundBrush}"
+    <Grid Grid.Row="1" Margin="22,20,22,22">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border x:Name="IconBackground" Width="40" Height="40" CornerRadius="{DynamicResource Radius.Lg}"
+              BorderThickness="1" Margin="0,1,16,0" VerticalAlignment="Top">
+        <Path x:Name="IconPath" Width="20" Height="20" Stretch="Uniform" Fill="Transparent"
               StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
               HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <ScrollViewer Grid.Column="1" MaxHeight="420" VerticalScrollBarVisibility="Auto">
         <TextBlock x:Name="MessageText" Foreground="{DynamicResource TextBrush}" FontSize="{DynamicResource FontSize.Body}"
-                   TextWrapping="Wrap" LineHeight="19"/>
+                   TextWrapping="Wrap" LineHeight="20"/>
       </ScrollViewer>
     </Grid>
-    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-            BorderThickness="0,1,0,0" Padding="18,12">
+    <Border Grid.Row="2" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource DividerBrush}"
+            BorderThickness="0,1,0,0" Padding="20,12">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button x:Name="TertiaryButton" Visibility="Collapsed" Margin="0,0,8,0" Click="OnTertiary"
+        <Button x:Name="TertiaryButton" MinWidth="84" Visibility="Collapsed" Margin="0,0,8,0" Click="OnTertiary"
                 AutomationProperties.AutomationId="DialogTertiary"/>
-        <Button x:Name="SecondaryButton" Visibility="Collapsed" Margin="0,0,8,0" Click="OnSecondary"
+        <Button x:Name="SecondaryButton" MinWidth="84" Visibility="Collapsed" Margin="0,0,8,0" Click="OnSecondary"
                 AutomationProperties.AutomationId="DialogSecondary"/>
-        <Button x:Name="PrimaryButton" Style="{StaticResource AccentButton}" MinWidth="82" Click="OnPrimary"
+        <Button x:Name="PrimaryButton" Style="{StaticResource AccentButton}" MinWidth="84" Click="OnPrimary"
                 AutomationProperties.AutomationId="DialogPrimary"/>
       </StackPanel>
     </Border>

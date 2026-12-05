@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ShotPaste.Windows.Interop;
 using ShotPaste.Windows.Models;
+using ShotPaste.Windows.Services;
 
 namespace ShotPaste.Windows.Views;
 
@@ -27,9 +29,21 @@ public partial class KeystrokeOverlayWindow : Window
         GestureText.FontSize = Math.Clamp(settings.RecordingKeystrokeFontSize, 10d, 48d);
         _hideTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings.RecordingKeystrokeDurationMs, 250, 10000));
         UpdateRecordingRegion(recordingRegion);
-        SourceInitialized += (_, _) => ApplyRecordingRegion();
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            var style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GwlExStyle).ToInt64();
+            NativeMethods.SetWindowLongPtr(handle, NativeMethods.GwlExStyle,
+                new IntPtr(style | NativeMethods.WsExTransparent | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow));
+            ApplyRecordingRegion();
+        };
+        SizeChanged += (_, _) => ApplyRecordingRegion();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(ApplyRecordingRegion);
-        _hideTimer.Tick += (_, _) => { GesturePanel.Opacity = 0; _hideTimer.Stop(); };
+        _hideTimer.Tick += (_, _) =>
+        {
+            _hideTimer.Stop();
+            HideBadge();
+        };
     }
 
     public void UpdateRecordingRegion(System.Drawing.Rectangle recordingRegion)
@@ -46,14 +60,16 @@ public partial class KeystrokeOverlayWindow : Window
         var bottomRight = transform.Transform(new System.Windows.Point(_recordingRegion.Right, _recordingRegion.Bottom));
         var regionWidth = Math.Max(0, bottomRight.X - topLeft.X);
         var regionHeight = Math.Max(0, bottomRight.Y - topLeft.Y);
+        var width = ActualWidth > 0 ? ActualWidth : Math.Max(MinWidth, 160d);
+        var height = ActualHeight > 0 ? ActualHeight : 64d;
         var horizontal = _position.EndsWith("Left", StringComparison.OrdinalIgnoreCase)
-            ? 28d
+            ? 18d
             : _position.EndsWith("Right", StringComparison.OrdinalIgnoreCase)
-                ? Math.Max(0, regionWidth - Width - 28d)
-                : Math.Max(0, (regionWidth - Width) / 2d);
+                ? Math.Max(0, regionWidth - width - 18d)
+                : Math.Max(0, (regionWidth - width) / 2d);
         var vertical = _position.StartsWith("Top", StringComparison.OrdinalIgnoreCase)
-            ? 28d
-            : Math.Max(0, regionHeight - Height - 28d);
+            ? 18d
+            : Math.Max(0, regionHeight - height - 18d);
         Left = topLeft.X + horizontal;
         Top = topLeft.Y + vertical;
     }
@@ -71,7 +87,19 @@ public partial class KeystrokeOverlayWindow : Window
                 NativeMethods.SwpNoActivate |
                 NativeMethods.SwpShowWindow);
         GestureText.Text = gesture;
-        GesturePanel.Opacity = 1;
+        GesturePanel.BeginAnimation(OpacityProperty, null);
+        if (AccessibilityPreferences.ReduceMotion)
+        {
+            GesturePanel.Opacity = 1;
+        }
+        else
+        {
+            GesturePanel.BeginAnimation(OpacityProperty, new DoubleAnimation(GesturePanel.Opacity, 1, TimeSpan.FromMilliseconds(110))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
+        _ = Dispatcher.BeginInvoke(ApplyRecordingRegion, DispatcherPriority.Loaded);
         _hideTimer.Stop();
         _hideTimer.Start();
     }
@@ -79,7 +107,22 @@ public partial class KeystrokeOverlayWindow : Window
     public void ClearGesture()
     {
         _hideTimer.Stop();
+        GesturePanel.BeginAnimation(OpacityProperty, null);
         GesturePanel.Opacity = 0;
+    }
+
+    private void HideBadge()
+    {
+        if (AccessibilityPreferences.ReduceMotion)
+        {
+            GesturePanel.BeginAnimation(OpacityProperty, null);
+            GesturePanel.Opacity = 0;
+            return;
+        }
+        GesturePanel.BeginAnimation(OpacityProperty, new DoubleAnimation(GesturePanel.Opacity, 0, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        });
     }
 
     protected override void OnClosed(EventArgs e)

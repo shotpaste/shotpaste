@@ -1,6 +1,9 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using ShotPaste.Windows.Interop;
 using ShotPaste.Windows.Services;
@@ -12,6 +15,7 @@ public partial class ToastWindow : Window
 {
     private readonly DispatcherTimer _dismissTimer = new();
     private bool _dismissing;
+    private int _presentationToken;
 
     public ToastWindow()
     {
@@ -20,52 +24,66 @@ public partial class ToastWindow : Window
         _dismissTimer.Tick += (_, _) => Dismiss();
         SourceInitialized += (_, _) =>
         {
-            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            var handle = new WindowInteropHelper(this).Handle;
             var style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GwlExStyle).ToInt64();
             NativeMethods.SetWindowLongPtr(handle, NativeMethods.GwlExStyle,
-                new IntPtr(style | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow));
+                new IntPtr(style | NativeMethods.WsExTransparent | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow));
         };
         Closed += (_, _) => _dismissTimer.Stop();
     }
 
     public void Present(string title, string message, ToastKind kind, TimeSpan duration)
     {
+        var wasVisible = IsVisible && !_dismissing;
+        var token = ++_presentationToken;
         _dismissing = false;
         TitleText.Text = title;
         MessageText.Text = message;
         MessageText.Visibility = string.IsNullOrWhiteSpace(message) || string.Equals(title, message, StringComparison.Ordinal)
             ? Visibility.Collapsed
             : Visibility.Visible;
-        var (iconKey, gradientKey) = kind switch
+        var (iconKey, backgroundKey, accentKey) = kind switch
         {
-            ToastKind.Success => ("Icon.Check", "Toast.SuccessGradient"),
-            ToastKind.Warning => ("Icon.Warning", "Toast.WarningGradient"),
-            ToastKind.Error => ("Icon.Error", "Toast.ErrorGradient"),
-            _ => ("Icon.Info", "Toast.InfoGradient")
+            ToastKind.Success => ("Icon.CheckCircle", "SuccessSoftBrush", "SuccessBrush"),
+            ToastKind.Warning => ("Icon.Warning", "WarningSoftBrush", "WarningBrush"),
+            ToastKind.Error => ("Icon.Error", "DangerSoftBrush", "DangerBrush"),
+            _ => ("Icon.Info", "AccentSubtleBrush", "AccentBrush")
         };
         IconPath.Data = (Geometry)FindResource(iconKey);
-        IconBackground.Background = (System.Windows.Media.Brush)FindResource(gradientKey);
+        IconPath.SetResourceReference(Shape.StrokeProperty, accentKey);
+        IconBackground.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, backgroundKey);
+        IconBackground.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, accentKey);
+
+        BeginAnimation(OpacityProperty, null);
+        ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
 
         if (!IsVisible) Show();
         UpdateLayout();
         PositionOnPointerScreen();
-        if (AccessibilityPreferences.ReduceMotion)
+
+        if (AccessibilityPreferences.ReduceMotion || wasVisible)
         {
-            BeginAnimation(OpacityProperty, null);
-            ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             Opacity = 1;
             ToastScale.ScaleX = ToastScale.ScaleY = 1;
         }
         else
         {
-        Opacity = 0;
-        ToastScale.ScaleX = ToastScale.ScaleY = 0.95;
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
-        var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
-        ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = easing });
-        ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = easing });
+            Opacity = 0;
+            ToastScale.ScaleX = ToastScale.ScaleY = 0.96;
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
+            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+            ToastScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = easing });
+            ToastScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = easing });
         }
+
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            if (_presentationToken != token || !IsVisible) return;
+            var peer = FrameworkElementAutomationPeer.FromElement(ToastChrome) ??
+                       new FrameworkElementAutomationPeer(ToastChrome);
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }, DispatcherPriority.ContextIdle);
 
         _dismissTimer.Stop();
         _dismissTimer.Interval = duration < TimeSpan.FromMilliseconds(800) ? TimeSpan.FromMilliseconds(800) : duration;
@@ -76,6 +94,7 @@ public partial class ToastWindow : Window
     {
         if (_dismissing || !IsVisible) return;
         _dismissing = true;
+        var token = _presentationToken;
         _dismissTimer.Stop();
         if (AccessibilityPreferences.ReduceMotion)
         {
@@ -83,16 +102,30 @@ public partial class ToastWindow : Window
             return;
         }
         var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(160));
-        fade.Completed += (_, _) => Close();
+        fade.Completed += (_, _) =>
+        {
+            if (_presentationToken == token && _dismissing) Close();
+        };
         BeginAnimation(OpacityProperty, fade);
     }
 
     private void PositionOnPointerScreen()
     {
-        var workArea = Forms.Screen.FromPoint(Forms.Cursor.Position).WorkingArea;
-        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-        var scale = handle == IntPtr.Zero ? 1d : Math.Max(1d, NativeMethods.GetDpiForWindow(handle) / 96d);
-        Left = (workArea.Left + (workArea.Width - ActualWidth * scale) / 2d) / scale;
-        Top = (workArea.Top + 36d) / scale;
+        var screen = Forms.Screen.FromPoint(Forms.Cursor.Position).WorkingArea;
+        var transform = (PresentationSource.FromVisual(this) as HwndSource)?
+            .CompositionTarget?.TransformFromDevice;
+        Rect area;
+        if (transform is { } toDip)
+        {
+            var topLeft = toDip.Transform(new System.Windows.Point(screen.Left, screen.Top));
+            var bottomRight = toDip.Transform(new System.Windows.Point(screen.Right, screen.Bottom));
+            area = new Rect(topLeft, bottomRight);
+        }
+        else
+        {
+            area = WindowAppearanceService.WorkingAreaInDips(this);
+        }
+        Left = Math.Clamp(area.Left + (area.Width - ActualWidth) / 2d, area.Left + 12, Math.Max(area.Left + 12, area.Right - ActualWidth - 12));
+        Top = area.Top + 28d;
     }
 }

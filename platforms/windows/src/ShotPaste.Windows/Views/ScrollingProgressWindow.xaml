@@ -7,44 +7,68 @@
         WindowStartupLocation="Manual" Background="Transparent" AllowsTransparency="True"
         ShowInTaskbar="False" ShowActivated="False" Focusable="True" Topmost="True"
         AutomationProperties.AutomationId="ScrollingProgressWindow" AutomationProperties.Name="{loc:Localized Key='滚动截屏控制'}">
-  <Grid>
-    <Border x:Name="CompactHud" CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudBrush}"
-            BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="8">
+  <Grid Margin="10">
+    <Border x:Name="CompactHud" CornerRadius="{DynamicResource Radius.Toolbar}" Background="{DynamicResource HudBrush}"
+            BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="8,7">
+      <Border.Effect>
+        <DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}"
+                          BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                          Opacity="{DynamicResource Shadow.Popup.Opacity}"/>
+      </Border.Effect>
       <Grid x:Name="CaptureActions">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Button x:Name="PrimaryButton" Grid.Column="0" Content="{loc:Localized Key='开始截取'}" Padding="14,5"
-                Style="{StaticResource AccentButton}" Click="OnPrimary"
+                Style="{StaticResource AccentButton}" Click="OnPrimary" ToolTip="{loc:Localized Key='开始截取'}"
                 AutomationProperties.AutomationId="ScrollingPrimary" AutomationProperties.Name="{loc:Localized Key='开始或完成滚动截屏'}"/>
         <Button x:Name="CancelButton" Grid.Column="1" Content="{StaticResource Icon.Close}"
-                ContentTemplate="{StaticResource Icon.Template}" Width="30" Height="28" Margin="8,0,0,0" Padding="0"
-                Style="{StaticResource HudTextButton}" Click="OnCancel"
+                ContentTemplate="{StaticResource Icon.Template}" Width="32" Height="32" Margin="8,0,0,0" Padding="0"
+                Style="{StaticResource HudDestructiveIconButton}" Click="OnCancel" ToolTip="{loc:Localized Key='取消'}"
                 AutomationProperties.AutomationId="ScrollingCancel" AutomationProperties.Name="{loc:Localized Key='取消滚动截屏'}"/>
       </Grid>
     </Border>
 
-    <Border x:Name="SaveRecoveryPanel" Visibility="Collapsed" MinWidth="360" MaxWidth="520"
+    <Border x:Name="SaveRecoveryPanel" Visibility="Collapsed" MinWidth="376" MaxWidth="520"
             CornerRadius="{DynamicResource Radius.Card}" Background="{DynamicResource HudBrush}"
-            BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="12">
+            BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="14">
+      <Border.Effect>
+        <DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}"
+                          BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                          Opacity="{DynamicResource Shadow.Popup.Opacity}"/>
+      </Border.Effect>
       <StackPanel>
-        <TextBlock x:Name="RecoveryTitle" Text="{loc:Localized Key='长图保存失败 · 成果仍保留'}"
-                   Foreground="{DynamicResource HudTextBrush}" FontWeight="SemiBold" FontSize="13"/>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Width="26" Height="26" CornerRadius="{DynamicResource Radius.Sm}"
+                  Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                  BorderThickness="1" Margin="0,0,10,0" VerticalAlignment="Center">
+            <ContentControl Content="{StaticResource Icon.Warning}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                            Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock x:Name="RecoveryTitle" Grid.Column="1" Text="{loc:Localized Key='长图保存失败 · 成果仍保留'}"
+                     Foreground="{DynamicResource HudTextBrush}" FontWeight="SemiBold" FontSize="13"
+                     TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </Grid>
         <TextBlock x:Name="RecoveryDetail" Foreground="{DynamicResource HudSecondaryTextBrush}"
-                   FontSize="11" TextWrapping="Wrap" Margin="0,7,0,10"/>
+                   FontSize="12" TextWrapping="Wrap" Margin="0,8,0,12"
+                   AutomationProperties.LiveSetting="Polite"/>
         <WrapPanel HorizontalAlignment="Right">
-          <Button x:Name="CopyResultButton" Content="{loc:Localized Key='复制'}" Style="{StaticResource HudTextButton}"
-                  Padding="10,5" Margin="0,0,6,0" Click="OnCopyResult"
+          <Button x:Name="CopyResultButton" Content="{loc:Localized Key='复制'}"
+                  Padding="10,5" Margin="0,0,6,4" Click="OnCopyResult"
                   AutomationProperties.AutomationId="ScrollingRecoveryCopy" AutomationProperties.Name="{loc:Localized Key='复制'}"/>
-          <Button x:Name="SaveAsButton" Content="{loc:Localized Key='另存为...'}" Style="{StaticResource HudTextButton}"
-                  Padding="10,5" Margin="0,0,6,0" Click="OnSaveAs"
+          <Button x:Name="SaveAsButton" Content="{loc:Localized Key='另存为...'}"
+                  Padding="10,5" Margin="0,0,6,4" Click="OnSaveAs"
                   AutomationProperties.AutomationId="ScrollingRecoverySaveAs" AutomationProperties.Name="{loc:Localized Key='另存为...'}"/>
-          <Button x:Name="DiscardResultButton" Content="{loc:Localized Key='不要保存'}" Style="{StaticResource HudTextButton}"
-                  Padding="10,5" Margin="0,0,6,0" Click="OnDiscardResult"
+          <Button x:Name="DiscardResultButton" Content="{loc:Localized Key='不要保存'}" Style="{StaticResource DestructiveButton}"
+                  Padding="10,5" Margin="0,0,6,4" Click="OnDiscardResult"
                   AutomationProperties.AutomationId="ScrollingRecoveryDiscard" AutomationProperties.Name="{loc:Localized Key='不要保存'}"/>
           <Button x:Name="RetrySaveButton" Content="{loc:Localized Key='重试保存'}" Style="{StaticResource AccentButton}"
-                  Padding="12,5" Click="OnRetrySave"
+                  Padding="12,5" Margin="0,0,0,4" Click="OnRetrySave"
                   AutomationProperties.AutomationId="ScrollingRecoveryRetry" AutomationProperties.Name="{loc:Localized Key='重试保存长图'}"/>
         </WrapPanel>
       </StackPanel>

@@ -128,17 +128,28 @@ public partial class TranslationWindow : Window
     {
         TranslateSelection.IsEnabled = TranslateScreen.IsEnabled = SourceLanguage.IsEnabled = TargetLanguage.IsEnabled = !busy;
         CancelRequest.IsEnabled = busy;
+        BusyIndicator.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         OpenSettings.IsEnabled = !busy && _openSettings is not null;
     }
 
     private void OnCopyImage(object sender, RoutedEventArgs e)
     {
-        try { if (_rendered is not null) ClipboardWriter.SetImage(_rendered); }
+        try
+        {
+            if (_rendered is null) return;
+            ClipboardWriter.SetImage(_rendered);
+            Status.Text = LocalizationService.TranslatePhrase("已复制到剪贴板");
+        }
         catch (System.Runtime.InteropServices.COMException) { Status.Text = L("one-shot.translation-unavailable"); }
     }
     private void OnCopyText(object sender, RoutedEventArgs e)
     {
-        try { if (!string.IsNullOrEmpty(TranslatedText.Text)) ClipboardWriter.SetText(TranslatedText.Text); }
+        try
+        {
+            if (string.IsNullOrEmpty(TranslatedText.Text)) return;
+            ClipboardWriter.SetText(TranslatedText.Text);
+            Status.Text = LocalizationService.TranslatePhrase("已复制到剪贴板");
+        }
         catch (System.Runtime.InteropServices.COMException) { Status.Text = L("one-shot.translation-unavailable"); }
     }
 }

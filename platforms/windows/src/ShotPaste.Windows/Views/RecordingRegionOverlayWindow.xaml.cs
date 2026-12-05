@@ -174,6 +174,37 @@ public partial class RecordingRegionOverlayWindow : Window
         SetRect(RightLine, _showBorder ? new Rect(rect.Right - thickness, rect.Top, thickness, rect.Height) : Rect.Empty);
         SetRect(BottomLine, _showBorder ? new Rect(rect.Left, rect.Bottom - thickness, rect.Width, thickness) : Rect.Empty);
         SetRect(LeftLine, _showBorder ? new Rect(rect.Left, rect.Top, thickness, rect.Height) : Rect.Empty);
+
+        var showHandles = _editingEnabled && _showBorder && rect.Width >= 32 && rect.Height >= 32;
+        ResizeHandlesChrome.Visibility = showHandles ? Visibility.Visible : Visibility.Collapsed;
+        if (showHandles)
+        {
+            PositionHandleCentered(HandleVisualTopLeft, rect.Left, rect.Top);
+            PositionHandleCentered(HandleVisualTop, rect.Left + rect.Width / 2, rect.Top);
+            PositionHandleCentered(HandleVisualTopRight, rect.Right, rect.Top);
+            PositionHandleCentered(HandleVisualRight, rect.Right, rect.Top + rect.Height / 2);
+            PositionHandleCentered(HandleVisualBottomRight, rect.Right, rect.Bottom);
+            PositionHandleCentered(HandleVisualBottom, rect.Left + rect.Width / 2, rect.Bottom);
+            PositionHandleCentered(HandleVisualBottomLeft, rect.Left, rect.Bottom);
+            PositionHandleCentered(HandleVisualLeft, rect.Left, rect.Top + rect.Height / 2);
+        }
+
+        var showSizeBadge = (_dragging || _resizing) && _region.Width > 0 && _region.Height > 0;
+        RegionSizeBadge.Visibility = showSizeBadge ? Visibility.Visible : Visibility.Collapsed;
+        if (showSizeBadge)
+        {
+            RegionSizeText.Text = $"{_region.Width} × {_region.Height}";
+            RegionSizeBadge.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            var badgeWidth = RegionSizeBadge.DesiredSize.Width;
+            var badgeHeight = RegionSizeBadge.DesiredSize.Height;
+            var badgeLeft = Math.Clamp(rect.Left + (rect.Width - badgeWidth) / 2, 10, Math.Max(10, ActualWidth - badgeWidth - 10));
+            var badgeTop = rect.Top - badgeHeight - 10 >= 10
+                ? rect.Top - badgeHeight - 10
+                : Math.Clamp(rect.Top + 10, 10, Math.Max(10, ActualHeight - badgeHeight - 10));
+            Canvas.SetLeft(RegionSizeBadge, badgeLeft);
+            Canvas.SetTop(RegionSizeBadge, badgeTop);
+        }
+
         SetRect(SelectionHitTarget, _editingEnabled
             ? new Rect(
                 rect.Left - ResizeHandleHitSize,
@@ -391,8 +422,15 @@ public partial class RecordingRegionOverlayWindow : Window
             _dragging = false;
             _resizing = false;
             SelectionHitTarget.ReleaseMouseCapture();
+            UpdateLayoutForRegion();
             e.Handled = true;
         }
+    }
+
+    private static void PositionHandleCentered(FrameworkElement element, double x, double y)
+    {
+        Canvas.SetLeft(element, x - element.Width / 2);
+        Canvas.SetTop(element, y - element.Height / 2);
     }
 
     private void SetClickThrough(bool clickThrough)

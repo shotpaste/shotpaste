@@ -13,9 +13,15 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ContextMenu}">
           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Md}"
-                  Padding="{TemplateBinding Padding}">
-            <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Lg}"
+                  Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+            <Border.Effect>
+              <DropShadowEffect Color="{DynamicResource ShadowColor}"
+                                Direction="{DynamicResource Shadow.Direction}"
+                                BlurRadius="{DynamicResource Shadow.Popup.Blur}"
+                                ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                                Opacity="{DynamicResource Shadow.Popup.Opacity}" />
+            </Border.Effect>
             <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
               <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
             </ScrollViewer>
@@ -30,49 +36,97 @@
     <Setter Property="Padding" Value="{DynamicResource Menu.ItemPadding}" />
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type MenuItem}">
-          <Grid>
+          <Grid SnapsToDevicePixels="True">
             <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Sm}" />
             <Grid Margin="{TemplateBinding Padding}">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="12" /></Grid.ColumnDefinitions>
-              <ContentPresenter x:Name="IconHost" ContentSource="Icon" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" />
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="22" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="12" />
+              </Grid.ColumnDefinitions>
+              <ContentPresenter x:Name="IconHost" ContentSource="Icon" Width="16" Height="16"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" />
+              <Path x:Name="CheckGlyph" Width="11" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Data="M 1,4 L 4,7 L 10,1" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    Visibility="Collapsed" />
               <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="24,0,4,0" VerticalAlignment="Center" />
-              <Path x:Name="SubmenuChevron" Grid.Column="3" Data="M 2,1 L 6,5 L 2,9" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" Visibility="Collapsed" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                         Foreground="{DynamicResource SecondaryTextBrush}" FontSize="{DynamicResource FontSize.Label.Medium}"
+                         Margin="24,0,4,0" VerticalAlignment="Center" />
+              <Path x:Name="SubmenuChevron" Grid.Column="3" Data="M 2,1 L 6,5 L 2,9"
+                    Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    Visibility="Collapsed" VerticalAlignment="Center" />
             </Grid>
-            <Popup x:Name="PART_Popup" AllowsTransparency="True" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" Focusable="False">
-              <Border Margin="5,0,0,0" Padding="{DynamicResource Menu.PopupPadding}" Background="{DynamicResource PopupBackgroundBrush}"
-                      BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Radius.Md}">
-                <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+            <Popup x:Name="PART_Popup" AllowsTransparency="True"
+                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                   Placement="Right" Focusable="False">
+              <Border Margin="5,0,0,0" Padding="{DynamicResource Menu.PopupPadding}"
+                      Background="{DynamicResource PopupBackgroundBrush}"
+                      BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
+                      CornerRadius="{DynamicResource Radius.Lg}">
+                <Border.Effect>
+                  <DropShadowEffect Color="{DynamicResource ShadowColor}"
+                                    Direction="{DynamicResource Shadow.Direction}"
+                                    BlurRadius="{DynamicResource Shadow.Popup.Blur}"
+                                    ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                                    Opacity="{DynamicResource Shadow.Popup.Opacity}" />
+                </Border.Effect>
                 <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
               </Border>
             </Popup>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" /></Trigger>
-            <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Trigger>
-            <Trigger Property="Role" Value="SubmenuHeader"><Setter TargetName="SubmenuChevron" Property="Visibility" Value="Visible" /></Trigger>
-            <Trigger Property="Icon" Value="{x:Null}"><Setter TargetName="IconHost" Property="Visibility" Value="Hidden" /></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42" /></Trigger>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" />
+            </Trigger>
+            <Trigger Property="IsSubmenuOpen" Value="True">
+              <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+              <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="Role" Value="SubmenuHeader">
+              <Setter TargetName="SubmenuChevron" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="Icon" Value="{x:Null}">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Hidden" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.42" />
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
   <Style x:Key="MenuSeparator" TargetType="{x:Type Separator}">
-    <Setter Property="Margin" Value="10,5" />
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Separator}"><Border Height="1" Background="{DynamicResource MenuSeparatorBrush}" /></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Margin" Value="8,5" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type Separator}">
+          <Border Height="1" Background="{DynamicResource DividerBrush}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="TrayContextMenu" TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource {x:Type ContextMenu}}">
-    <Setter Property="MinWidth" Value="250" />
-    <Setter Property="Padding" Value="8" />
+    <Setter Property="MinWidth" Value="248" />
+    <Setter Property="Padding" Value="6" />
   </Style>
   <Style x:Key="TrayMenuItem" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
-    <Setter Property="MinHeight" Value="42" />
-    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="10,7" />
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
   </Style>
 </ResourceDictionary>

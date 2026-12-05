@@ -15,16 +15,30 @@
     <Setter Property="BorderBrush" Value="{DynamicResource HudBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource Control.BorderThickness}" />
     <Setter Property="Padding" Value="{DynamicResource ToolTip.Padding}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSize.Label.Medium}" />
+    <Setter Property="MaxWidth" Value="320" />
+    <Setter Property="HasDropShadow" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ToolTip}">
-          <Border Background="{TemplateBinding Background}"
+          <Border Margin="4" Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="{DynamicResource Radius.Sm}"
-                  Padding="{TemplateBinding Padding}">
-            <ContentPresenter />
+                  Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+            <Border.Effect>
+              <DropShadowEffect Color="{DynamicResource ShadowColor}"
+                                Direction="{DynamicResource Shadow.Direction}"
+                                BlurRadius="12" ShadowDepth="3" Opacity="0.18" />
+            </Border.Effect>
+            <ContentPresenter>
+              <ContentPresenter.Resources>
+                <Style TargetType="{x:Type TextBlock}">
+                  <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+              </ContentPresenter.Resources>
+            </ContentPresenter>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -32,7 +46,7 @@
   </Style>
 
   <Style TargetType="{x:Type Separator}">
-    <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
     <Setter Property="Margin" Value="5" />
     <Setter Property="Template">
       <Setter.Value>
@@ -41,5 +55,64 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- Vertical divider for horizontal floating toolbars (avoids 0px collapse of horizontal Separator). -->
+  <Style x:Key="ToolbarVerticalSeparator" TargetType="{x:Type Separator}">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Height" Value="{DynamicResource Control.DividerHeight}" />
+    <Setter Property="Margin" Value="5,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource HudDividerBrush}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type Separator}">
+          <Border Width="1" Height="{TemplateBinding Height}"
+                  Background="{TemplateBinding Background}" SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Shared macOS v0.4.0 aligned surface primitives. -->
+  <Style x:Key="KeyCapBadge" TargetType="{x:Type Border}">
+    <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Xs}" />
+    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="CalloutBannerInfo" TargetType="{x:Type Border}">
+    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Md}" />
+    <Setter Property="Padding" Value="12,9" />
+  </Style>
+
+  <Style x:Key="CalloutBannerWarning" TargetType="{x:Type Border}">
+    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Md}" />
+    <Setter Property="Padding" Value="12,9" />
+  </Style>
+
+  <Style x:Key="CalloutBannerSuccess" TargetType="{x:Type Border}">
+    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Md}" />
+    <Setter Property="Padding" Value="12,9" />
+  </Style>
+
+  <Style x:Key="CalloutBannerDanger" TargetType="{x:Type Border}">
+    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Md}" />
+    <Setter Property="Padding" Value="12,9" />
   </Style>
 </ResourceDictionary>

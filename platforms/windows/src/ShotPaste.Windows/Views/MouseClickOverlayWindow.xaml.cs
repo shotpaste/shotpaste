@@ -22,6 +22,7 @@ public partial class MouseClickOverlayWindow : Window
     private readonly int _rippleCount;
     private readonly WpfBrush _leftBrush;
     private readonly WpfBrush _rightBrush;
+    private readonly List<System.Windows.Threading.DispatcherTimer> _activeTimers = [];
     private bool _closed;
 
     public MouseClickOverlayWindow(System.Drawing.Rectangle recordingRegion, AppSettings settings)
@@ -43,7 +44,12 @@ public partial class MouseClickOverlayWindow : Window
                 new IntPtr(style | NativeMethods.WsExTransparent | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow));
         };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(ApplyCaptureBounds);
-        Closed += (_, _) => _closed = true;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            foreach (var timer in _activeTimers) timer.Stop();
+            _activeTimers.Clear();
+        };
     }
 
     public void UpdateRecordingRegion(System.Drawing.Rectangle recordingRegion)
@@ -90,7 +96,9 @@ public partial class MouseClickOverlayWindow : Window
             Height = diameter,
             Stroke = brush,
             StrokeThickness = Math.Clamp(radius / 7d, 2d, 7d),
-            Fill = new SolidColorBrush(((SolidColorBrush)brush).Color) { Opacity = 0.12 },
+            Fill = _rippleCount == 1
+                ? new SolidColorBrush(((SolidColorBrush)brush).Color) { Opacity = 0.08 }
+                : System.Windows.Media.Brushes.Transparent,
             RenderTransformOrigin = new WpfPoint(0.5, 0.5),
             RenderTransform = new ScaleTransform(0.12, 0.12),
             Opacity = 0
@@ -104,9 +112,11 @@ public partial class MouseClickOverlayWindow : Window
             ellipse.RenderTransform = Transform.Identity;
             ellipse.Opacity = _opacity;
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = _duration };
+            _activeTimers.Add(timer);
             timer.Tick += (_, _) =>
             {
                 timer.Stop();
+                _activeTimers.Remove(timer);
                 if (!_closed) RippleCanvas.Children.Remove(ellipse);
             };
             timer.Start();

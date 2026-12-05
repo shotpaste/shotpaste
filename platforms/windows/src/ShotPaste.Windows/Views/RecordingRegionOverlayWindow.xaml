@@ -15,20 +15,51 @@
     <Rectangle x:Name="RightLine" Fill="{DynamicResource AccentBrush}"/>
     <Rectangle x:Name="BottomLine" Fill="{DynamicResource AccentBrush}"/>
     <Rectangle x:Name="LeftLine" Fill="{DynamicResource AccentBrush}"/>
+
+    <!-- Visual corner and edge resize handles shown while region editing is enabled. -->
+    <Canvas x:Name="ResizeHandlesChrome" Visibility="Collapsed" IsHitTestVisible="False">
+      <Canvas.Effect>
+        <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="4" ShadowDepth="0" Opacity="0.82"/>
+      </Canvas.Effect>
+      <Path x:Name="HandleVisualTopLeft" Width="14" Height="14" Data="M 14,1 L 1,1 L 1,14" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.5" Stretch="None"/>
+      <Rectangle x:Name="HandleVisualTop" Width="20" Height="2.5" Fill="{DynamicResource Annotation.WhiteBrush}"/>
+      <Path x:Name="HandleVisualTopRight" Width="14" Height="14" Data="M 0,1 L 13,1 L 13,14" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.5" Stretch="None"/>
+      <Rectangle x:Name="HandleVisualRight" Width="2.5" Height="20" Fill="{DynamicResource Annotation.WhiteBrush}"/>
+      <Path x:Name="HandleVisualBottomRight" Width="14" Height="14" Data="M 13,0 L 13,13 L 0,13" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.5" Stretch="None"/>
+      <Rectangle x:Name="HandleVisualBottom" Width="20" Height="2.5" Fill="{DynamicResource Annotation.WhiteBrush}"/>
+      <Path x:Name="HandleVisualBottomLeft" Width="14" Height="14" Data="M 1,0 L 1,13 L 14,13" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.5" Stretch="None"/>
+      <Rectangle x:Name="HandleVisualLeft" Width="2.5" Height="20" Fill="{DynamicResource Annotation.WhiteBrush}"/>
+    </Canvas>
+
     <Rectangle x:Name="SelectionHitTarget" Fill="{DynamicResource Capture.HitTargetBrush}" Cursor="SizeAll"
                MouseLeftButtonDown="OnSelectionMouseDown"
                MouseMove="OnSelectionMouseMove"
                MouseEnter="OnSelectionMouseEnter"
                MouseLeftButtonUp="OnSelectionMouseUp"/>
-    <StackPanel x:Name="ScrollingGuidance" Visibility="Collapsed" IsHitTestVisible="False"
-                HorizontalAlignment="Center">
-      <StackPanel.Effect>
-        <DropShadowEffect Color="Black" BlurRadius="6" ShadowDepth="1" Opacity="0.82"/>
-      </StackPanel.Effect>
-      <TextBlock x:Name="ScrollingGuidanceTitle" Foreground="{DynamicResource HudTextBrush}" FontSize="15" FontWeight="SemiBold"
-                 TextAlignment="Center" TextWrapping="Wrap"/>
-      <TextBlock x:Name="ScrollingGuidanceDetail" Foreground="{DynamicResource HudTextBrush}" Opacity="0.9" FontSize="12" FontWeight="Medium"
-                 TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/>
-    </StackPanel>
+
+    <!-- Live W x H pill shown during move/resize. -->
+    <Border x:Name="RegionSizeBadge" Visibility="Collapsed" IsHitTestVisible="False"
+            CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource ScrimBadgeBrush}"
+            BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="10,4">
+      <TextBlock x:Name="RegionSizeText" Foreground="{DynamicResource ScrimBadgeForegroundBrush}"
+                 FontFamily="{DynamicResource Font.Mono}" FontSize="12" FontWeight="SemiBold"/>
+    </Border>
+
+    <!-- High-contrast dark card so guidance stays legible over both light and dark pages. -->
+    <Border x:Name="ScrollingGuidance" Visibility="Collapsed" IsHitTestVisible="False"
+            CornerRadius="{DynamicResource Radius.Lg}" Background="{DynamicResource ScrimBadgeBrush}"
+            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Padding="18,12">
+      <Border.Effect>
+        <DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}"
+                          BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                          Opacity="0.38"/>
+      </Border.Effect>
+      <StackPanel HorizontalAlignment="Center">
+        <TextBlock x:Name="ScrollingGuidanceTitle" Foreground="{DynamicResource ScrimBadgeForegroundBrush}" FontSize="14" FontWeight="SemiBold"
+                   TextAlignment="Center" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ScrollingGuidanceDetail" Foreground="{DynamicResource ScrimBadgeForegroundBrush}" Opacity="0.86" FontSize="12" FontWeight="Medium"
+                   TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,0"/>
+      </StackPanel>
+    </Border>
   </Canvas>
 </Window>

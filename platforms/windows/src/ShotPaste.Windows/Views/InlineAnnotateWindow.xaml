@@ -8,48 +8,74 @@
         PreviewMouseLeftButtonDown="OnWindowMouseDown" MouseMove="OnWindowMouseMove" MouseLeftButtonUp="OnWindowMouseUp">
   <Window.Resources>
     <Style x:Key="OneShotTabButton" TargetType="Button">
-      <Setter Property="MinHeight" Value="44"/>
-      <Setter Property="Padding" Value="8,0"/>
+      <Setter Property="MinHeight" Value="42"/>
+      <Setter Property="Padding" Value="10,0"/>
       <Setter Property="Foreground" Value="{DynamicResource HudTextBrush}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="FontFamily" Value="{DynamicResource Font.Family}"/>
       <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}"/>
-      <Setter Property="FontWeight" Value="Normal"/>
+      <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Md}" Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="-1" CornerRadius="{DynamicResource Radius.Md}"
+                      BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                      Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Md}" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HudHoverBrush}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HudBorderBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HudPressedBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
     <Style x:Key="InlinePropertyOptionButton" TargetType="Button" BasedOn="{StaticResource HudIconButton}">
-      <Setter Property="Width" Value="25"/>
+      <Setter Property="Width" Value="26"/>
       <Setter Property="Height" Value="24"/>
       <Setter Property="Margin" Value="0,0,4,0"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Sm}" Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="-2" CornerRadius="{DynamicResource Radius.Sm}"
+                      BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                      Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Sm}" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/><Setter TargetName="Chrome" Property="BorderThickness" Value="1"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HudHoverBrush}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HudBorderBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HudPressedBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -63,26 +89,35 @@
       <Setter Property="Foreground" Value="{DynamicResource HudTextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource HudSwatchBorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Lg}" Background="{TemplateBinding Background}"
-                    RenderTransformOrigin="0.5,0.5"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-              <Border.RenderTransform><ScaleTransform x:Name="SwatchScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="-2" CornerRadius="{DynamicResource Radius.Pill}"
+                      BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                      Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Pill}" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border x:Name="InnerRing" Margin="1" CornerRadius="{DynamicResource Radius.Pill}"
+                        BorderBrush="{DynamicResource Annotation.WhiteBrush}" BorderThickness="0" IsHitTestVisible="False">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="BorderThickness" Value="2">
+                <Setter TargetName="InnerRing" Property="BorderThickness" Value="1.4"/>
+              </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Chrome" Property="Opacity" Value="0.9"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.15"/><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.88"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Chrome" Property="Opacity" Value="0.62"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.1"/><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.1"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.1"/><DoubleAnimation Storyboard.TargetName="SwatchScale" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.1"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.68"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -154,6 +189,9 @@
       </Grid>
 
       <Canvas x:Name="ResizeChrome" Visibility="Collapsed">
+        <Canvas.Effect>
+          <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="4" ShadowDepth="0" Opacity="0.82"/>
+        </Canvas.Effect>
         <Path x:Name="VisualTopLeft" Width="16" Height="16" Data="M 16,1 L 1,1 L 1,16" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.4" Stretch="None" IsHitTestVisible="False"/>
         <Rectangle x:Name="VisualTop" Width="22" Height="2.4" Fill="{DynamicResource Annotation.WhiteBrush}" IsHitTestVisible="False"/>
         <Path x:Name="VisualTopRight" Width="16" Height="16" Data="M 0,1 L 15,1 L 15,16" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="2.4" Stretch="None" IsHitTestVisible="False"/>
@@ -173,8 +211,8 @@
       </Canvas>
 
       <Border x:Name="Toolbar" Visibility="Collapsed" Height="46" CornerRadius="{DynamicResource Radius.Toolbar}" Background="{DynamicResource HudBrush}"
-              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="10,6">
-        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="8,6">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <Grid x:Name="ToolbarContent" ClipToBounds="True">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -187,18 +225,18 @@
                         PanningMode="HorizontalOnly" PreviewMouseWheel="OnToolbarToolsMouseWheel">
             <StackPanel x:Name="AnnotationToolContent" Orientation="Horizontal">
               <Button x:Name="MoveButton" Content="{loc:Localized Key='Move'}" ContentTemplate="{StaticResource AnnotationToolbarDragIcon}"
-                      AutomationProperties.AutomationId="OneShotMoveToolbar" Style="{StaticResource HudIconButton}"
+                      AutomationProperties.AutomationId="OneShotMoveToolbar" Style="{StaticResource HudIconButton}" Cursor="SizeAll"
                       ToolTip="{loc:Localized Key='拖动以移动工具栏'}"
                       PreviewMouseLeftButtonDown="OnMoveMouseDown" MouseMove="OnToolbarMoveMouseMove" MouseLeftButtonUp="OnToolbarMoveMouseUp"/>
-              <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+              <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
               <Button Content="{loc:Localized Key='Selection'}" AutomationProperties.AutomationId="InlineToolSelection" ContentTemplate="{StaticResource AnnotationSelectionIcon}" Tag="Selection" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='选择'}"/>
-              <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+              <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
               <Button Content="{loc:Localized Key='Rectangle'}" AutomationProperties.AutomationId="InlineToolRectangle" ContentTemplate="{StaticResource AnnotationRectangleIcon}" Tag="Rectangle" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='矩形'}"/>
               <Button Content="{loc:Localized Key='FilledRectangle'}" AutomationProperties.AutomationId="InlineToolFilledRectangle" ContentTemplate="{StaticResource AnnotationFilledRectangleIcon}" Tag="FilledRectangle" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='填充矩形'}"/>
               <Button Content="{loc:Localized Key='Oval'}" AutomationProperties.AutomationId="InlineToolOval" ContentTemplate="{StaticResource AnnotationOvalIcon}" Tag="Oval" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='椭圆形'}"/>
               <Button Content="{loc:Localized Key='Arrow'}" AutomationProperties.AutomationId="InlineToolArrow" ContentTemplate="{StaticResource AnnotationArrowIcon}" Tag="Arrow" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='箭头'}"/>
               <Button Content="{loc:Localized Key='Line'}" AutomationProperties.AutomationId="InlineToolLine" ContentTemplate="{StaticResource AnnotationLineIcon}" Tag="Line" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='直线'}"/>
-              <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+              <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
               <Button Content="{loc:Localized Key='Text'}" AutomationProperties.AutomationId="InlineToolText" ContentTemplate="{StaticResource AnnotationTextIcon}" Tag="Text" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='文字'}"/>
               <Button Content="{loc:Localized Key='Highlighter'}" AutomationProperties.AutomationId="InlineToolHighlighter" ContentTemplate="{StaticResource AnnotationHighlighterIcon}" Tag="Highlighter" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='荧光笔'}"/>
               <Button Content="{loc:Localized Key='Blur'}" AutomationProperties.AutomationId="InlineToolBlur" ContentTemplate="{StaticResource AnnotationBlurIcon}" Tag="Blur" Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='模糊'}"/>
@@ -209,15 +247,15 @@
           </ScrollViewer>
 
           <StackPanel x:Name="PersistentToolbarActions" Grid.Column="1" Orientation="Horizontal">
-            <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+            <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
             <Button x:Name="UndoButton" AutomationProperties.AutomationId="InlineUndo" Content="{loc:Localized Key='Undo'}" ContentTemplate="{StaticResource AnnotationUndoIcon}" Style="{StaticResource HudIconButton}" Click="OnUndo" ToolTip="{loc:Localized Key='撤销'}"/>
             <Button x:Name="RedoButton" AutomationProperties.AutomationId="InlineRedo" Content="{loc:Localized Key='Redo'}" ContentTemplate="{StaticResource AnnotationRedoIcon}" Style="{StaticResource HudIconButton}" Click="OnRedo" ToolTip="{loc:Localized Key='重做'}"/>
-            <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+            <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
             <Button Content="{loc:Localized Key='OCR'}" AutomationProperties.AutomationId="OneShotOcr" ContentTemplate="{StaticResource AnnotationOcrIcon}"
                     Style="{StaticResource HudIconButton}" Click="OnOneShotOcr" ToolTip="{loc:Localized Key='提取文字'}"/>
             <Button Content="{loc:Localized Key='翻译'}" AutomationProperties.AutomationId="OneShotTranslation"
                     Style="{StaticResource HudTextButton}" Click="OnOneShotTranslation" ToolTip="{loc:Localized Key='AI 翻译'}"/>
-            <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+            <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
             <Button x:Name="PanButton" Content="{loc:Localized Key='Pan'}" ContentTemplate="{StaticResource AnnotationPanIcon}"
                     AutomationProperties.AutomationId="InlineToolPan" Tag="Pan" IsEnabled="False"
                     Style="{StaticResource HudIconButton}" Click="OnSelectTool" ToolTip="{loc:Localized Key='平移画布（按住 Space）'}"/>
@@ -228,7 +266,7 @@
                     Style="{StaticResource HudIconButton}" Width="64" Click="OnZoomMenuClick" ToolTip="{loc:Localized Key='缩放比例'}">
               <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
                 <TextBlock x:Name="CanvasZoomText" Text="{loc:Localized Key='100%'}" Width="42" TextAlignment="Right" VerticalAlignment="Center"
-                           FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="SemiBold"/>
+                           FontFamily="{DynamicResource Font.Mono}" FontSize="11" FontWeight="SemiBold"/>
                 <Path Width="7" Height="4" Margin="3,1,0,0" VerticalAlignment="Center"
                       Data="M 0,0 L 3.5,3.5 L 7,0" Stretch="Fill" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
                       StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -254,14 +292,14 @@
             <Button Content="{loc:Localized Key='ZoomIn'}" ContentTemplate="{StaticResource AnnotationZoomInIcon}"
                     AutomationProperties.AutomationId="InlineZoomIn" Style="{StaticResource HudIconButton}"
                     Click="OnZoomIn" ToolTip="{loc:Localized Key='放大（Ctrl++）'}"/>
-            <Separator Margin="5,5" Background="{DynamicResource HudDividerBrush}"/>
+            <Separator Style="{StaticResource ToolbarVerticalSeparator}"/>
             <StackPanel x:Name="OneShotToolbarActions" Visibility="Collapsed" Orientation="Horizontal">
               <Button Content="{loc:Localized Key='Pin'}" AutomationProperties.AutomationId="OneShotPin" ContentTemplate="{StaticResource AnnotationPinIcon}"
                       Style="{StaticResource HudIconButton}" Click="OnPin" ToolTip="{loc:Localized Key='贴到屏幕'}"/>
               <Button Content="{loc:Localized Key='Copy'}" AutomationProperties.AutomationId="OneShotCopy" ContentTemplate="{StaticResource AnnotationCopyIcon}"
                       Style="{StaticResource HudIconButton}" Click="OnCopy" ToolTip="{loc:Localized Key='复制'}"/>
               <Button Content="{loc:Localized Key='Cancel'}" AutomationProperties.AutomationId="OneShotCancel" ContentTemplate="{StaticResource AnnotationCloseIcon}"
-                      Style="{StaticResource HudIconButton}" Click="OnCancel" ToolTip="{loc:Localized Key='取消'}"/>
+                      Style="{StaticResource HudDestructiveIconButton}" Click="OnCancel" ToolTip="{loc:Localized Key='取消'}"/>
               <Button Content="{loc:Localized Key='Done'}" AutomationProperties.AutomationId="OneShotDone" ContentTemplate="{StaticResource AnnotationDoneIcon}"
                       Style="{StaticResource HudIconButton}" Tag="Selected" Click="OnDone" ToolTip="{loc:Localized Key='完成'}"/>
             </StackPanel>
@@ -270,12 +308,15 @@
       </Border>
 
       <Border x:Name="PropertiesBar" Visibility="Collapsed" Height="38" CornerRadius="{DynamicResource Radius.Toolbar}" Background="{DynamicResource HudBrush}"
-              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="6,5">
-        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="8,5">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
           <StackPanel x:Name="PropertiesContent" Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Height="24" CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudInputBrush}" Padding="8,0" Margin="0,0,8,0" MaxWidth="142">
-              <StackPanel Orientation="Horizontal"><TextBlock Text="{loc:Localized Key='工具'}" Foreground="{DynamicResource HudSecondaryTextBrush}" Margin="0,0,7,0"/><TextBlock x:Name="ContextPillText" AutomationProperties.AutomationId="ContextPillText" Text="{loc:Localized Key='选择'}" Foreground="{DynamicResource HudTextBrush}" FontWeight="SemiBold" FontSize="12"/></StackPanel>
+            <Border Height="24" CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudInputBrush}" BorderBrush="{DynamicResource HudDividerBrush}" BorderThickness="1" Padding="9,0" Margin="0,0,8,0" MaxWidth="154">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localized Key='工具'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock x:Name="ContextPillText" AutomationProperties.AutomationId="ContextPillText" Text="{loc:Localized Key='选择'}" Foreground="{DynamicResource HudTextBrush}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
             </Border>
 
             <StackPanel x:Name="StrokeColorGroup" Orientation="Horizontal" VerticalAlignment="Center">
@@ -344,129 +385,142 @@
               <ContentControl Content="{StaticResource Icon.Line}" ContentTemplate="{StaticResource Icon.Template}" Foreground="{DynamicResource HudTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
               <Slider x:Name="StrokeSlider" AutomationProperties.AutomationId="InlineStrokeWidth" AutomationProperties.Name="{loc:Localized Key='标注粗细'}" Style="{StaticResource HudSlider}" Minimum="1" Maximum="20" Value="4" Width="58" ValueChanged="OnStrokeChanged"
                       PreviewMouseLeftButtonDown="OnPropertySliderStarted" PreviewMouseLeftButtonUp="OnPropertySliderCompleted"/>
-              <TextBlock x:Name="StrokeValue" Text="{loc:Localized Key='4'}" Foreground="{DynamicResource HudTextBrush}" FontSize="10" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
+              <TextBlock x:Name="StrokeValue" Text="{loc:Localized Key='4'}" Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="11" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
             </StackPanel>
 
             <StackPanel x:Name="FontSizeGroup" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
               <TextBlock Text="{loc:Localized Key='字号'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,7,0"/>
-              <Slider x:Name="FontSizeSlider" Style="{StaticResource HudSlider}" Minimum="12" Maximum="72" Value="20" Width="58" ValueChanged="OnFontSizeChanged"
+              <Slider x:Name="FontSizeSlider" AutomationProperties.Name="{loc:Localized Key='字号'}" Style="{StaticResource HudSlider}" Minimum="12" Maximum="72" Value="20" Width="58" ValueChanged="OnFontSizeChanged"
                       PreviewMouseLeftButtonDown="OnPropertySliderStarted" PreviewMouseLeftButtonUp="OnPropertySliderCompleted"/>
-              <TextBlock x:Name="FontSizeValue" Text="{loc:Localized Key='20'}" Foreground="{DynamicResource HudTextBrush}" FontSize="10" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
+              <TextBlock x:Name="FontSizeValue" Text="{loc:Localized Key='20'}" Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="11" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
             </StackPanel>
 
             <StackPanel x:Name="CornerRadiusGroup" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
               <TextBlock Text="{loc:Localized Key='圆角'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,7,0"/>
-              <Slider x:Name="CornerRadiusSlider" Style="{StaticResource HudSlider}" Minimum="0" Maximum="60" Value="0" Width="58" ValueChanged="OnCornerRadiusChanged"
+              <Slider x:Name="CornerRadiusSlider" AutomationProperties.Name="{loc:Localized Key='圆角'}" Style="{StaticResource HudSlider}" Minimum="0" Maximum="60" Value="0" Width="58" ValueChanged="OnCornerRadiusChanged"
                       PreviewMouseLeftButtonDown="OnPropertySliderStarted" PreviewMouseLeftButtonUp="OnPropertySliderCompleted"/>
-              <TextBlock x:Name="CornerRadiusValue" Text="{loc:Localized Key='0'}" Foreground="{DynamicResource HudTextBrush}" FontSize="10" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
+              <TextBlock x:Name="CornerRadiusValue" Text="{loc:Localized Key='0'}" Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="11" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>
 
-      <Border x:Name="OneShotSwitcher" Visibility="Collapsed" Width="520" Height="56" CornerRadius="{DynamicResource Radius.Toolbar}"
+      <Border x:Name="OneShotSwitcher" Visibility="Collapsed" Width="560" Height="56" CornerRadius="{DynamicResource Radius.Toolbar}"
               Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1"
               Padding="6" AutomationProperties.AutomationId="OneShotSwitcher">
-        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+            <ColumnDefinition Width="34"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
           </Grid.ColumnDefinitions>
-          <Button x:Name="OneShotDragHandle" AutomationProperties.AutomationId="OneShotSwitcherDragHandle" Width="34" Height="44" Style="{StaticResource HudIconButton}"
+          <Button x:Name="OneShotDragHandle" AutomationProperties.AutomationId="OneShotSwitcherDragHandle" Width="34" Height="42" Style="{StaticResource HudIconButton}"
                   Cursor="SizeWE" ToolTip="{loc:Localized Key='水平拖动以移动 One Shot'}"
                   PreviewMouseLeftButtonDown="OnOneShotDragMouseDown" MouseMove="OnOneShotDragMouseMove" MouseLeftButtonUp="OnOneShotDragMouseUp">
-            <ContentControl Content="{loc:Localized Key='Drag'}" ContentTemplate="{StaticResource AnnotationToolbarDragIcon}" IsHitTestVisible="False"/>
+            <ContentControl Content="{loc:Localized Key='Drag'}" ContentTemplate="{StaticResource AnnotationToolbarDragIcon}" Opacity="0.72" IsHitTestVisible="False"/>
           </Button>
-          <Button x:Name="OneShotScreenshotButton" Grid.Column="1" Tag="Screenshot" Click="OnOneShotMode"
+          <Border Grid.Column="1" Width="1" Height="22" Margin="4,0" Background="{DynamicResource HudDividerBrush}" VerticalAlignment="Center"/>
+          <Button x:Name="OneShotScreenshotButton" Grid.Column="2" Tag="Screenshot" Click="OnOneShotMode"
                   Style="{StaticResource OneShotTabButton}" AutomationProperties.AutomationId="OneShotScreenshot" Margin="2">
             <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
               <ContentControl Content="{loc:Localized Key='Screenshot'}" ContentTemplate="{StaticResource OneShotScreenshotIcon}" Margin="0,0,6,0"/>
-              <TextBlock Text="{loc:Localized Key='截图'}" VerticalAlignment="Center"/>
+              <TextBlock Text="{loc:Localized Key='截图'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Button>
-          <Button x:Name="OneShotScrollingButton" Grid.Column="2" Tag="Scrolling" Click="OnOneShotMode"
+          <Button x:Name="OneShotScrollingButton" Grid.Column="3" Tag="Scrolling" Click="OnOneShotMode"
                   Style="{StaticResource OneShotTabButton}" AutomationProperties.AutomationId="OneShotScrolling" Margin="2">
             <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
               <ContentControl Content="{loc:Localized Key='Scrolling'}" ContentTemplate="{StaticResource OneShotScrollingIcon}" Margin="0,0,6,0"/>
-              <TextBlock Text="{loc:Localized Key='滚动截屏'}" VerticalAlignment="Center"/>
+              <TextBlock Text="{loc:Localized Key='滚动截屏'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Button>
-          <Button x:Name="OneShotRecordingButton" Grid.Column="3" Tag="Recording" Click="OnOneShotMode"
+          <Button x:Name="OneShotRecordingButton" Grid.Column="4" Tag="Recording" Click="OnOneShotMode"
                   Style="{StaticResource OneShotTabButton}" AutomationProperties.AutomationId="OneShotRecording" Margin="2">
             <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
               <ContentControl Content="{loc:Localized Key='Recording'}" ContentTemplate="{StaticResource OneShotRecordingIcon}" Margin="0,0,6,0"/>
-              <TextBlock Text="{loc:Localized Key='录屏'}" VerticalAlignment="Center"/>
+              <TextBlock Text="{loc:Localized Key='录屏'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Button>
-          <Button x:Name="OneShotClipboardButton" Grid.Column="4" Tag="Clipboard" Click="OnOneShotMode"
+          <Button x:Name="OneShotClipboardButton" Grid.Column="5" Tag="Clipboard" Click="OnOneShotMode"
                   Style="{StaticResource OneShotTabButton}" AutomationProperties.AutomationId="OneShotClipboard" Margin="2">
             <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
               <ContentControl Content="{loc:Localized Key='Clipboard'}" ContentTemplate="{StaticResource OneShotClipboardIcon}" Margin="0,0,6,0"/>
-              <TextBlock Text="{loc:Localized Key='剪贴板历史'}" VerticalAlignment="Center"/>
+              <TextBlock Text="{loc:Localized Key='剪贴板历史'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Button>
         </Grid>
       </Border>
 
       <Border x:Name="OneShotModePanel" Visibility="Collapsed" CornerRadius="{DynamicResource Radius.Toolbar}"
-              Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="12">
-        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+              Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="14">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <ScrollViewer x:Name="OneShotModeViewport" AutomationProperties.AutomationId="OneShotModeViewport"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                       CanContentScroll="False" Focusable="False">
         <Grid>
           <StackPanel x:Name="OneShotScrollingPanel" Visibility="Collapsed">
-            <TextBlock x:Name="OneShotScrollingHelpText" Visibility="Collapsed" Width="330" TextWrapping="Wrap"
-                       Foreground="{DynamicResource HudTextBrush}" Margin="3,0,3,10"
-                       Text="{loc:Localized Key='保持内容位于选区内，开始截屏后纵向滚动，直到完整页面收集完成。'}"/>
+            <Border x:Name="OneShotScrollingHelpBanner" Visibility="Collapsed" Style="{StaticResource CalloutBannerInfo}" MaxWidth="330" Margin="0,0,0,10">
+              <TextBlock x:Name="OneShotScrollingHelpText" Visibility="Collapsed" TextWrapping="Wrap"
+                         Foreground="{DynamicResource HudTextBrush}" FontSize="12"
+                         Text="{loc:Localized Key='保持内容位于选区内，开始截屏后纵向滚动，直到完整页面收集完成。'}"/>
+            </Border>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-              <Button Content="{loc:Localized Key='开始滚动截屏'}" Click="OnOneShotStartScrolling" Style="{StaticResource AccentButton}" Padding="15,7" Margin="0,0,8,0"
+              <Button Content="{loc:Localized Key='开始滚动截屏'}" Click="OnOneShotStartScrolling" Style="{StaticResource AccentButton}" Padding="16,7" Margin="0,0,8,0"
                       AutomationProperties.AutomationId="OneShotStartScrolling"/>
-              <Button Content="{loc:Localized Key='帮助'}" Click="OnOneShotToggleScrollingHelp" Padding="12,7"
+              <Button Content="{loc:Localized Key='帮助'}" Click="OnOneShotToggleScrollingHelp" Style="{StaticResource HudTextButton}" Padding="12,7"
                       AutomationProperties.AutomationId="OneShotScrollingHelp"/>
             </StackPanel>
           </StackPanel>
           <StackPanel x:Name="OneShotRecordingPanel" Visibility="Collapsed" VerticalAlignment="Center">
-            <Button Content="{loc:Localized Key='开始录屏'}" Click="OnOneShotStartRecording" Style="{StaticResource AccentButton}" MinHeight="36" Padding="15,8" Margin="0,0,0,14"
+            <Button Content="{loc:Localized Key='开始录屏'}" Click="OnOneShotStartRecording" Style="{StaticResource AccentButton}" MinHeight="38" Padding="16,8" Margin="0,0,0,14"
                     AutomationProperties.AutomationId="OneShotStartRecording"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
-              <TextBlock Text="{loc:Localized Key='格式'}" Foreground="{DynamicResource HudSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-              <RadioButton x:Name="OneShotVideo" Content="{loc:Localized Key='MP4'}" GroupName="OneShotOutput" Checked="OnOneShotRecordingOptionChanged" Margin="0,0,14,0"
-                           Foreground="{DynamicResource HudTextBrush}"/>
-              <RadioButton x:Name="OneShotGif" Content="{loc:Localized Key='GIF'}" GroupName="OneShotOutput" Checked="OnOneShotRecordingOptionChanged"
-                           Foreground="{DynamicResource HudTextBrush}"/>
-            </StackPanel>
-            <WrapPanel HorizontalAlignment="Center">
-              <CheckBox x:Name="OneShotRecordingCursor" Content="{loc:Localized Key='鼠标指针'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
-                        Foreground="{DynamicResource HudTextBrush}"/>
-              <CheckBox x:Name="OneShotSystemAudio" Content="{loc:Localized Key='系统声音'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
-                        Foreground="{DynamicResource HudTextBrush}"/>
-              <CheckBox x:Name="OneShotMicrophone" Content="{loc:Localized Key='麦克风'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
-                        Foreground="{DynamicResource HudTextBrush}"/>
-            </WrapPanel>
-            <CheckBox x:Name="OneShotTranscription" Content="{loc:Localized Key='录屏完成后转写'}" Margin="6,10,6,3" Style="{DynamicResource HudCheckBox}" Click="OnOneShotRecordingOptionChanged"/>
-            <CheckBox x:Name="OneShotUseAI" Content="{loc:Localized Key='转写后使用 AI 整理'}" Margin="6,3" Style="{DynamicResource HudCheckBox}" Click="OnOneShotRecordingOptionChanged"/>
-            <ComboBox x:Name="OneShotLanguage" Style="{DynamicResource HudComboBox}" Margin="6,6" AutomationProperties.AutomationId="OneShotTranscriptionLanguage"/>
-            <TextBlock x:Name="OneShotCloudHint" Text="{loc:Localized Key='请先在设置中保存并测试云端转写配置。'}" Margin="6,3" MaxWidth="300" TextWrapping="Wrap" Foreground="{DynamicResource HudSecondaryTextBrush}"/>
-
+            <Border CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudInputBrush}" BorderBrush="{DynamicResource HudDividerBrush}" BorderThickness="1" Padding="12,8" Margin="0,0,0,12">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="{loc:Localized Key='格式'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <RadioButton x:Name="OneShotVideo" Content="{loc:Localized Key='MP4'}" GroupName="OneShotOutput" Checked="OnOneShotRecordingOptionChanged" Margin="0,0,16,0"
+                             Foreground="{DynamicResource HudTextBrush}"/>
+                <RadioButton x:Name="OneShotGif" Content="{loc:Localized Key='GIF'}" GroupName="OneShotOutput" Checked="OnOneShotRecordingOptionChanged"
+                             Foreground="{DynamicResource HudTextBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudInputBrush}" BorderBrush="{DynamicResource HudDividerBrush}" BorderThickness="1" Padding="10,8" Margin="0,0,0,12">
+              <WrapPanel HorizontalAlignment="Center">
+                <CheckBox x:Name="OneShotRecordingCursor" Content="{loc:Localized Key='鼠标指针'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
+                          Foreground="{DynamicResource HudTextBrush}"/>
+                <CheckBox x:Name="OneShotSystemAudio" Content="{loc:Localized Key='系统声音'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
+                          Foreground="{DynamicResource HudTextBrush}"/>
+                <CheckBox x:Name="OneShotMicrophone" Content="{loc:Localized Key='麦克风'}" Click="OnOneShotRecordingOptionChanged" Margin="6,3" Style="{DynamicResource HudCheckBox}"
+                          Foreground="{DynamicResource HudTextBrush}"/>
+              </WrapPanel>
+            </Border>
+            <Border CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudInputBrush}" BorderBrush="{DynamicResource HudDividerBrush}" BorderThickness="1" Padding="10,8">
+              <StackPanel>
+                <CheckBox x:Name="OneShotTranscription" Content="{loc:Localized Key='录屏完成后转写'}" Margin="2,2,2,4" Style="{DynamicResource HudCheckBox}" Click="OnOneShotRecordingOptionChanged"/>
+                <CheckBox x:Name="OneShotUseAI" Content="{loc:Localized Key='转写后使用 AI 整理'}" Margin="2,2,2,6" Style="{DynamicResource HudCheckBox}" Click="OnOneShotRecordingOptionChanged"/>
+                <ComboBox x:Name="OneShotLanguage" Style="{DynamicResource HudComboBox}" Margin="2,2,2,4" AutomationProperties.AutomationId="OneShotTranscriptionLanguage"/>
+                <TextBlock x:Name="OneShotCloudHint" Text="{loc:Localized Key='请先在设置中保存并测试云端转写配置。'}" Margin="2,4,2,0" MaxWidth="320" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource HudSecondaryTextBrush}"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Grid>
         </ScrollViewer>
       </Border>
 
-      <Border x:Name="InstructionBadge" CornerRadius="{DynamicResource Radius.Lg}" Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="14,8">
+      <Border x:Name="InstructionBadge" CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="16,8">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <TextBlock x:Name="InstructionText" Foreground="{DynamicResource HudTextBrush}" Text="{loc:Localized Key='拖动选择区域  ·  Esc 取消'}" FontSize="12" FontWeight="SemiBold"/>
       </Border>
       <Border x:Name="SizeBadge" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="{DynamicResource Radius.Md}"
               Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="9,5">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="12" ShadowDepth="3" Opacity="0.22"/></Border.Effect>
         <TextBlock x:Name="SizeText" AutomationProperties.AutomationId="SelectionSizeBadge"
-                   Foreground="{DynamicResource HudTextBrush}" FontSize="12" FontWeight="SemiBold"/>
+                   Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="12" FontWeight="SemiBold"/>
       </Border>
-      <Border x:Name="Magnifier" Visibility="Collapsed" IsHitTestVisible="False" Width="188" Height="184"
+      <Border x:Name="Magnifier" Visibility="Collapsed" IsHitTestVisible="False" Width="196" Height="194"
               AutomationProperties.AutomationId="OneShotMagnifier" CornerRadius="{DynamicResource Radius.Lg}"
               Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" ClipToBounds="True">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="112"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="114"/><RowDefinition Height="1"/><RowDefinition Height="*"/></Grid.RowDefinitions>
           <Grid>
             <Image x:Name="MagnifierImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
             <Rectangle IsHitTestVisible="False" Opacity="0.42">
@@ -481,18 +535,27 @@
                 </DrawingBrush>
               </Rectangle.Fill>
             </Rectangle>
-            <Rectangle Width="12" Height="12" Stroke="{DynamicResource Annotation.RedBrush}" StrokeThickness="1.5"
+            <Rectangle Width="14" Height="14" Stroke="{DynamicResource Annotation.BlackBrush}" StrokeThickness="1.5"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Rectangle Width="11" Height="11" Stroke="{DynamicResource Annotation.WhiteBrush}" StrokeThickness="1.4"
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Grid>
-          <StackPanel Grid.Row="1" Margin="9,6" VerticalAlignment="Center">
-            <TextBlock x:Name="MagnifierCoordinateText" Foreground="{DynamicResource HudTextBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5"/>
-            <TextBlock x:Name="MagnifierColorText" Foreground="{DynamicResource HudTextBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Margin="0,2,0,0"/>
-            <TextBlock Text="{loc:Localized Key='Ctrl+C 复制颜色 · Shift 切换 HEX/RGB'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="9.5" Margin="0,2,0,0"/>
+          <Border Grid.Row="1" Background="{DynamicResource HudDividerBrush}"/>
+          <StackPanel Grid.Row="2" Margin="10,6" VerticalAlignment="Center">
+            <TextBlock x:Name="MagnifierCoordinateText" Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="10.5"/>
+            <StackPanel Orientation="Horizontal" Margin="0,3,0,0" VerticalAlignment="Center">
+              <Border x:Name="MagnifierColorSwatch" Width="11" Height="11" CornerRadius="{DynamicResource Radius.Xs}"
+                      BorderBrush="{DynamicResource HudSwatchBorderBrush}" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="MagnifierColorText" Foreground="{DynamicResource HudTextBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="10.5" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Text="{loc:Localized Key='Ctrl+C 复制颜色 · Shift 切换 HEX/RGB'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="9.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
         </Grid>
       </Border>
-      <Border x:Name="StatusBadge" Visibility="Collapsed" CornerRadius="{DynamicResource Radius.Md}" Background="{DynamicResource HudBrush}"
-              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="11,7">
+      <Border x:Name="StatusBadge" Visibility="Collapsed" CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudBrush}"
+              BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" Padding="14,7"
+              AutomationProperties.LiveSetting="Polite">
+        <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
         <TextBlock x:Name="InlineStatusText" AutomationProperties.AutomationId="InlineStatusText"
                    Foreground="{DynamicResource HudTextBrush}" FontSize="12" FontWeight="SemiBold"/>
       </Border>

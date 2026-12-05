@@ -90,6 +90,9 @@ public partial class RecordingInkWindow : Window
         {
             DrawingCanvas.Width = ActualWidth;
             DrawingCanvas.Height = ActualHeight;
+            DrawingCanvas.Cursor = _state.SelectedTool == RecordingAnnotationTool.Selection
+                ? System.Windows.Input.Cursors.Arrow
+                : System.Windows.Input.Cursors.Cross;
             _expiryTimer.Start();
             if (_interactionEnabled) Activate();
         };
@@ -171,6 +174,9 @@ public partial class RecordingInkWindow : Window
         _state.ClearMode = policy.ClearMode;
         _state.ClearAfter = policy.ClearAfter;
         _state.MaximumCount = policy.MaximumCount;
+        DrawingCanvas.Cursor = tool == RecordingAnnotationTool.Selection
+            ? System.Windows.Input.Cursors.Arrow
+            : System.Windows.Input.Cursors.Cross;
         SelectVisual(null);
     }
 
@@ -445,9 +451,12 @@ public partial class RecordingInkWindow : Window
         _selectedVisual = visual;
         if (_selectedVisual is not null)
         {
+            var glowColor = TryFindResource("AccentColor") is WpfColor accentColor
+                ? accentColor
+                : WpfColor.FromRgb(37, 99, 235);
             _selectedVisual.Effect = new DropShadowEffect
             {
-                Color = WpfColor.FromRgb(10, 132, 255),
+                Color = glowColor,
                 BlurRadius = 8,
                 ShadowDepth = 0,
                 Opacity = 0.95

@@ -92,7 +92,7 @@ public partial class ScrollingPreviewWindow : Window
             Math.Max(1, (int)Math.Ceiling(logicalSize.Width * dpi / 96d)),
             Math.Max(1, (int)Math.Ceiling(logicalSize.Height * dpi / 96d)));
         var target = ResolvePhysicalPlacement(region, workingArea, physicalSize);
-        if (!animate || !NativeMethods.GetWindowRect(handle, out var currentBounds))
+        if (!animate || AccessibilityPreferences.ReduceMotion || !NativeMethods.GetWindowRect(handle, out var currentBounds))
         {
             SetPhysicalFrame(handle, target);
             return;

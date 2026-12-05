@@ -9,6 +9,32 @@
         IsManipulationEnabled="True" ManipulationDelta="OnManipulationDelta" ManipulationCompleted="OnManipulationCompleted"
         MouseEnter="OnCardMouseEnter" MouseLeave="OnCardMouseLeave" MouseLeftButtonDown="OnWindowMouseDown"
         MouseLeftButtonUp="OnWindowMouseUp" MouseMove="OnWindowMouseMove" MouseDoubleClick="OnWindowMouseDoubleClick">
+  <Window.Resources>
+    <Style x:Key="QuickAccessChipButton" TargetType="Button" BasedOn="{StaticResource HudTextButton}">
+      <Setter Property="Background" Value="{DynamicResource HudBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource HudBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{DynamicResource HudTextBrush}"/>
+      <Setter Property="FontSize" Value="{DynamicResource FontSize.Label.Medium}"/>
+      <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}"/>
+      <Setter Property="Width" Value="78"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Padding" Value="{DynamicResource Control.CompactPadding}"/>
+      <Setter Property="Margin" Value="1,1"/>
+    </Style>
+    <Style x:Key="QuickAccessDangerChipButton" TargetType="Button" BasedOn="{StaticResource DestructiveButton}">
+      <Setter Property="Background" Value="{DynamicResource HudBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource HudBorderBrush}"/>
+      <Setter Property="FontSize" Value="{DynamicResource FontSize.Label.Medium}"/>
+      <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}"/>
+      <Setter Property="Width" Value="78"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="MinHeight" Value="28"/>
+      <Setter Property="Padding" Value="{DynamicResource Control.CompactPadding}"/>
+      <Setter Property="Margin" Value="1,1"/>
+    </Style>
+  </Window.Resources>
+
   <Border x:Name="Card" CornerRadius="{DynamicResource Radius.Card}" Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1" ClipToBounds="True"
           RenderTransformOrigin="0.5,0.5" ToolTip="{Binding FilePath}" ToolTipService.InitialShowDelay="10000">
     <Border.RenderTransform>
@@ -18,9 +44,9 @@
         <TranslateTransform x:Name="CardTranslateTransform" X="0" Y="0"/>
       </TransformGroup>
     </Border.RenderTransform>
-    <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+    <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
     <Grid>
-      <Image x:Name="Preview" Source="{Binding PreviewSource}" Stretch="UniformToFill"
+      <Image x:Name="Preview" Source="{Binding PreviewSource}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
              AutomationProperties.AutomationId="QuickAccessPreview" AutomationProperties.Name="{loc:Localized Key='截图预览'}"/>
       <Grid x:Name="TextPreview" Background="{DynamicResource HudBrush}"
             AutomationProperties.AutomationId="QuickAccessTextPreview">
@@ -34,33 +60,41 @@
             </Style.Triggers>
           </Style>
         </Grid.Style>
+        <StackPanel x:Name="AudioPreviewIcon" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,16">
+          <Border Width="34" Height="34" CornerRadius="{DynamicResource Radius.Circle}"
+                  Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                  HorizontalAlignment="Center">
+            <ContentControl Content="{StaticResource Icon.Waveform}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                            Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </StackPanel>
         <TextBlock x:Name="TextPreviewContent" Text="{Binding PreviewText}" Foreground="{DynamicResource HudTextBrush}"
-                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="14" FontSize="{DynamicResource FontSize.Body}" MaxHeight="88"/>
+                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="12,10,12,24" FontSize="{DynamicResource FontSize.Body}" MaxHeight="82"/>
       </Grid>
-      <Border x:Name="HoverOverlay" Background="{DynamicResource HudOverlayBrush}" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
+      <Border x:Name="HoverOverlay" Background="{DynamicResource ScrimDarkBrush}" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
         <WrapPanel x:Name="Actions" HorizontalAlignment="Center" VerticalAlignment="Center" Width="176" ItemWidth="84">
-          <Button x:Name="CopyAction" AutomationProperties.AutomationId="QuickAccessCopy" Content="{loc:Localized Key='复制'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnCopy"/>
-          <Button x:Name="SaveAction" AutomationProperties.AutomationId="QuickAccessSave" Content="{loc:Localized Key='保存'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnSave"/>
-          <Button x:Name="PinAction" AutomationProperties.AutomationId="QuickAccessPin" Content="{loc:Localized Key='贴图'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnPin"/>
-          <Button x:Name="OpenAction" AutomationProperties.AutomationId="QuickAccessOpen" Content="{loc:Localized Key='打开'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnOpen"/>
-          <Button x:Name="DragAction" AutomationProperties.AutomationId="QuickAccessDrag" Content="{loc:Localized Key='拖出'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" PreviewMouseLeftButtonDown="OnDragOut"/>
-          <Button x:Name="DeleteAction" AutomationProperties.AutomationId="QuickAccessDelete" Content="{loc:Localized Key='删除'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnDelete"/>
-          <Button x:Name="CloseAction" AutomationProperties.AutomationId="QuickAccessClose" Content="{loc:Localized Key='关闭'}" Style="{StaticResource HudTextButton}" Width="78" Height="28" Padding="{DynamicResource Control.CompactPadding}" Margin="1,1" Click="OnClose"/>
+          <Button x:Name="CopyAction" AutomationProperties.AutomationId="QuickAccessCopy" Content="{loc:Localized Key='复制'}" Style="{StaticResource QuickAccessChipButton}" Click="OnCopy"/>
+          <Button x:Name="SaveAction" AutomationProperties.AutomationId="QuickAccessSave" Content="{loc:Localized Key='保存'}" Style="{StaticResource QuickAccessChipButton}" Click="OnSave"/>
+          <Button x:Name="PinAction" AutomationProperties.AutomationId="QuickAccessPin" Content="{loc:Localized Key='贴图'}" Style="{StaticResource QuickAccessChipButton}" Click="OnPin"/>
+          <Button x:Name="OpenAction" AutomationProperties.AutomationId="QuickAccessOpen" Content="{loc:Localized Key='打开'}" Style="{StaticResource QuickAccessChipButton}" Click="OnOpen"/>
+          <Button x:Name="DragAction" AutomationProperties.AutomationId="QuickAccessDrag" Content="{loc:Localized Key='拖出'}" Style="{StaticResource QuickAccessChipButton}" PreviewMouseLeftButtonDown="OnDragOut"/>
+          <Button x:Name="DeleteAction" AutomationProperties.AutomationId="QuickAccessDelete" Content="{loc:Localized Key='删除'}" Style="{StaticResource QuickAccessDangerChipButton}" Click="OnDelete"/>
+          <Button x:Name="CloseAction" AutomationProperties.AutomationId="QuickAccessClose" Content="{loc:Localized Key='关闭'}" Style="{StaticResource QuickAccessChipButton}" Click="OnClose"/>
         </WrapPanel>
       </Border>
       <Button x:Name="PinButton" Content="{StaticResource Icon.Pin}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource HudIconButton}" Width="28" Height="28" Visibility="Collapsed"
               HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5" Opacity="0" Click="OnPin" ToolTip="{loc:Localized Key='贴到屏幕'}"/>
       <Button x:Name="CloseButton" Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource HudIconButton}" Width="28" Height="28" Visibility="Collapsed"
               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" Opacity="0" Click="OnClose" ToolTip="{loc:Localized Key='关闭'}"/>
-      <Border x:Name="DurationBadge" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7"
-              Background="{DynamicResource HudBadgeBrush}" CornerRadius="{DynamicResource Radius.Sm}" Padding="6,2">
-        <TextBlock x:Name="DurationText" AutomationProperties.AutomationId="QuickAccessDuration" Foreground="{DynamicResource HudTextBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="{DynamicResource FontSize.Label.Small}" FontWeight="{DynamicResource FontWeight.Medium}"/>
+      <Border x:Name="DurationBadge" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6,0,6,7"
+              Background="{DynamicResource ScrimBadgeBrush}" CornerRadius="{DynamicResource Radius.Pill}" Padding="6,2">
+        <TextBlock x:Name="DurationText" AutomationProperties.AutomationId="QuickAccessDuration" Foreground="{DynamicResource ScrimBadgeForegroundBrush}" FontFamily="{DynamicResource Font.Mono}" FontSize="10.5" FontWeight="SemiBold"/>
       </Border>
-      <Border x:Name="TitleBadge" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" Background="{DynamicResource HudBadgeBrush}" CornerRadius="{DynamicResource Radius.Sm}" Padding="6,2">
-        <TextBlock x:Name="TitleText" AutomationProperties.AutomationId="QuickAccessTitle" AutomationProperties.Name="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" Foreground="{DynamicResource HudTextBrush}" FontSize="{DynamicResource FontSize.Label.Small}" FontWeight="{DynamicResource FontWeight.Medium}"/>
+      <Border x:Name="TitleBadge" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,6,7" Background="{DynamicResource ScrimBadgeBrush}" CornerRadius="{DynamicResource Radius.Sm}" Padding="6,2">
+        <TextBlock x:Name="TitleText" AutomationProperties.AutomationId="QuickAccessTitle" AutomationProperties.Name="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" Foreground="{DynamicResource ScrimBadgeForegroundBrush}" FontSize="10.5" FontWeight="{DynamicResource FontWeight.Medium}"/>
       </Border>
-      <Border x:Name="CountdownTrack" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource HudBadgeBrush}" IsHitTestVisible="False">
-        <Border x:Name="CountdownProgress" HorizontalAlignment="Stretch" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5">
+      <Border x:Name="CountdownTrack" Height="3" VerticalAlignment="Bottom" Background="{DynamicResource ScrimDarkBrush}" IsHitTestVisible="False">
+        <Border x:Name="CountdownProgress" HorizontalAlignment="Stretch" Background="{DynamicResource AccentBrush}" CornerRadius="{DynamicResource Radius.Pill}" RenderTransformOrigin="0,0.5">
           <Border.RenderTransform><ScaleTransform x:Name="CountdownScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
         </Border>
       </Border>

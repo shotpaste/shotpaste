@@ -15,9 +15,21 @@ public partial class RecordingTranscriptWindow : Window
         _job = job;
         InitializeComponent();
         WindowAppearanceService.Attach(this, WindowBackdropKind.Mica);
+        Title = AppBuildIdentity.Current.FormatWindowTitle(LocalizationService.TranslatePhrase("转写结果"));
         _jobs.Changed += OnChanged;
-        Loaded += (_, _) => Refresh();
+        Loaded += (_, _) =>
+        {
+            WindowAppearanceService.ConstrainToWorkingArea(this);
+            Refresh();
+        };
         Closed += (_, _) => _jobs.Changed -= OnChanged;
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+        Close();
+        e.Handled = true;
     }
     private void OnChanged(object? sender, EventArgs e)
     {

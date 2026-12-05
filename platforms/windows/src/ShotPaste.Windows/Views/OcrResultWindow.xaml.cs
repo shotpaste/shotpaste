@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation.Peers;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ShotPaste.Windows.Interop;
 using ShotPaste.Windows.Services;
@@ -31,6 +34,13 @@ public partial class OcrResultWindow : Window
         Loaded += (_, _) =>
         {
             _ = Dispatcher.BeginInvoke(PositionAtBottom, DispatcherPriority.Loaded);
+            if (!AccessibilityPreferences.ReduceMotion)
+            {
+                ResultLiveRegion.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                });
+            }
             _dismissTimer.Start();
             _ = Dispatcher.BeginInvoke(() =>
             {
@@ -45,6 +55,30 @@ public partial class OcrResultWindow : Window
             if (IsLoaded) PositionAtBottom();
         };
         Closed += (_, _) => _dismissTimer.Stop();
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        Close();
+    }
+
+    private void OnHeaderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        if (e.OriginalSource is DependencyObject source && FindAncestorButton(source) is not null) return;
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
+    private static DependencyObject? FindAncestorButton(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is System.Windows.Controls.Primitives.ButtonBase) return source;
+            source = VisualTreeHelper.GetParent(source);
+        }
+        return null;
     }
 
     private void OnOpenLink(object sender, RoutedEventArgs e)

@@ -8,17 +8,31 @@
         MouseLeftButtonDown="OnWindowMouseDown">
   <Window.Resources>
     <Style x:Key="RecordingIconButton" TargetType="Button" BasedOn="{StaticResource HudIconButton}">
-      <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
-      <Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="15"/>
-    </Style>
-    <Style x:Key="RecordingTextButton" TargetType="Button" BasedOn="{StaticResource HudTextButton}">
-      <Setter Property="Height" Value="32"/><Setter Property="Padding" Value="12,0"/>
-      <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Normal"/>
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="FontSize" Value="15"/>
     </Style>
     <Style x:Key="RecordingDivider" TargetType="Border">
-      <Setter Property="Width" Value="1"/><Setter Property="Height" Value="20"/>
-      <Setter Property="Margin" Value="4,0"/><Setter Property="Background" Value="{DynamicResource HudDividerBrush}"/>
+      <Setter Property="Width" Value="1"/>
+      <Setter Property="Height" Value="20"/>
+      <Setter Property="Margin" Value="5,0"/>
+      <Setter Property="Background" Value="{DynamicResource HudDividerBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="RoundedLevelMeter" TargetType="ProgressBar">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Border x:Name="PART_Track" CornerRadius="{DynamicResource Radius.Pill}"
+                    Background="{TemplateBinding Background}" ClipToBounds="True">
+              <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                      CornerRadius="{DynamicResource Radius.Pill}"
+                      Background="{TemplateBinding Foreground}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Storyboard x:Key="RecordingPulseStoryboard" AutoReverse="True" RepeatBehavior="Forever">
       <DoubleAnimation Storyboard.TargetName="StatusDot" Storyboard.TargetProperty="Opacity"
@@ -27,56 +41,66 @@
   </Window.Resources>
 
   <Border CornerRadius="{DynamicResource Radius.Toolbar}" Background="{DynamicResource HudBrush}" BorderBrush="{DynamicResource HudBorderBrush}"
-          BorderThickness="1" Padding="10,6">
-    <Border.Effect><DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}" Opacity="{DynamicResource Shadow.Popup.Opacity}"/></Border.Effect>
+          BorderThickness="1" Padding="9,6">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-      <Grid Width="20" Height="20" Opacity="0.42" ToolTip="{loc:Localized Key='拖动工具栏'}"
-            AutomationProperties.AutomationId="RecordingToolbarDragHandle">
-        <Path Data="M5,7 H15 M5,10 H15 M5,13 H15" Stroke="{DynamicResource HudTextBrush}" StrokeThickness="1.4"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-      </Grid>
+      <Border Width="22" Height="28" Background="Transparent" Cursor="SizeAll" ToolTip="{loc:Localized Key='拖动工具栏'}"
+              AutomationProperties.AutomationId="RecordingToolbarDragHandle">
+        <ContentControl Content="{StaticResource Icon.DragGrip}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                        Foreground="{DynamicResource HudSecondaryTextBrush}" Opacity="0.72"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Border>
       <Border Style="{StaticResource RecordingDivider}"/>
 
-      <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
-        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource Annotation.RedBrush}" Margin="0,0,8,0"/>
-        <TextBlock x:Name="TimerText" Text="{loc:Localized Key='00:00'}" Foreground="{DynamicResource HudTextBrush}"
-                   FontFamily="Cascadia Mono, Consolas" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      </StackPanel>
+      <Border CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudInputBrush}"
+              BorderBrush="{DynamicResource HudDividerBrush}" BorderThickness="1" Padding="10,4" Margin="3,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource Annotation.RedBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TimerText" Text="{loc:Localized Key='00:00'}" Foreground="{DynamicResource HudTextBrush}"
+                     FontFamily="{DynamicResource Font.Mono}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Border>
       <Border Style="{StaticResource RecordingDivider}"/>
 
-      <StackPanel x:Name="MicrophonePanel" Orientation="Horizontal" Margin="7,0" VerticalAlignment="Center"
+      <StackPanel x:Name="MicrophonePanel" Orientation="Horizontal" Margin="5,0" VerticalAlignment="Center"
+                  ToolTip="{loc:Localized Key='麦克风'}"
                   AutomationProperties.AutomationId="RecordingMicrophoneFeedback">
-        <Ellipse x:Name="MicrophoneDot" Fill="{DynamicResource SuccessBrush}" Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0"/>
-        <ProgressBar x:Name="MicrophoneMeter" AutomationProperties.AutomationId="RecordingMicrophoneLevel"
-                     Width="42" Height="6" Minimum="0" Maximum="1" Value="0" BorderThickness="0"
+        <Ellipse x:Name="MicrophoneDot" Fill="{DynamicResource SuccessBrush}" Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <ProgressBar x:Name="MicrophoneMeter" Style="{StaticResource RoundedLevelMeter}"
+                     AutomationProperties.AutomationId="RecordingMicrophoneLevel"
+                     Width="44" Height="6" Minimum="0" Maximum="1" Value="0" BorderThickness="0"
                      Foreground="{DynamicResource SuccessBrush}" Background="{DynamicResource HudBorderBrush}" VerticalAlignment="Center"/>
         <TextBlock x:Name="MicrophoneStateText" AutomationProperties.AutomationId="RecordingMicrophoneState"
-                   Text="{loc:Localized Key='麦克风'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                   Text="{loc:Localized Key='麦克风'}" Foreground="{DynamicResource HudSecondaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0"/>
       </StackPanel>
-      <Border Style="{StaticResource RecordingDivider}"/>
+      <Border x:Name="MicrophoneDivider" Style="{StaticResource RecordingDivider}"/>
 
-      <Button x:Name="PauseButton" AutomationProperties.AutomationId="RecordingPause" AutomationProperties.Name="{loc:Localized Key='暂停录制'}" Style="{StaticResource RecordingIconButton}" Click="OnPause" ToolTip="{loc:Localized Key='暂停录制'}">
+      <Button x:Name="PauseButton" AutomationProperties.AutomationId="RecordingPause" AutomationProperties.Name="{loc:Localized Key='暂停录制'}"
+              Style="{StaticResource RecordingIconButton}" Click="OnPause" ToolTip="{loc:Localized Key='暂停录制'}">
         <ContentControl x:Name="PauseGlyph" Content="{StaticResource Icon.Pause}" ContentTemplate="{StaticResource Icon.Template}" IsHitTestVisible="False"/>
       </Button>
-      <Button x:Name="PenButton" AutomationProperties.AutomationId="RecordingPen" AutomationProperties.Name="{loc:Localized Key='打开录屏标注'}" Style="{StaticResource RecordingIconButton}" Click="OnPen" ToolTip="{loc:Localized Key='在录制画面上标注'}">
-        <Path Data="M3,14 L4.2,10 L11.8,2.4 C12.5,1.7 13.5,1.7 14.2,2.4 L15.6,3.8 C16.3,4.5 16.3,5.5 15.6,6.2 L8,13.8 Z M10.5,3.7 L14.3,7.5"
-              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="1.5" StrokeLineJoin="Round"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="17" Height="17" Stretch="Uniform"/>
+      <Button x:Name="PenButton" AutomationProperties.AutomationId="RecordingPen" AutomationProperties.Name="{loc:Localized Key='打开录屏标注'}"
+              Style="{StaticResource RecordingIconButton}" Margin="3,0,0,0" Click="OnPen" ToolTip="{loc:Localized Key='在录制画面上标注'}">
+        <ContentControl Content="{StaticResource Icon.Annotate}" ContentTemplate="{StaticResource Icon.Template}" IsHitTestVisible="False"/>
       </Button>
       <Border Style="{StaticResource RecordingDivider}"/>
 
-      <Button AutomationProperties.AutomationId="RecordingRestart" AutomationProperties.Name="{loc:Localized Key='重新录制'}" Style="{StaticResource RecordingIconButton}" Click="OnRestart" ToolTip="{loc:Localized Key='重新录制'}">
-        <Path Data="M14,5 A6,6 0 1 0 15,10 M14,2 V6 H10" Stroke="{DynamicResource HudTextBrush}" StrokeThickness="1.6"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="17" Height="17" Stretch="Uniform"/>
+      <Button AutomationProperties.AutomationId="RecordingRestart" AutomationProperties.Name="{loc:Localized Key='重新录制'}"
+              Style="{StaticResource RecordingIconButton}" Click="OnRestart" ToolTip="{loc:Localized Key='重新录制'}">
+        <ContentControl Content="{StaticResource Icon.RotateCcw}" ContentTemplate="{StaticResource Icon.Template}" IsHitTestVisible="False"/>
       </Button>
-      <Button AutomationProperties.AutomationId="RecordingDelete" AutomationProperties.Name="{loc:Localized Key='删除本次录制并移入回收站'}" Style="{StaticResource RecordingIconButton}" Click="OnDelete" ToolTip="{loc:Localized Key='丢弃本次录制'}">
-        <Path Data="M3,5 H15 M6,5 V3 H12 V5 M5,7 V15 H13 V7 M8,8 V13 M10,8 V13"
-              Stroke="{DynamicResource HudTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"
-              StrokeEndLineCap="Round" Width="18" Height="18" Stretch="Uniform"/>
+      <Button AutomationProperties.AutomationId="RecordingDelete" AutomationProperties.Name="{loc:Localized Key='删除本次录制并移入回收站'}"
+              Style="{StaticResource HudDestructiveIconButton}" Margin="3,0,0,0" Click="OnDelete" ToolTip="{loc:Localized Key='丢弃本次录制'}">
+        <ContentControl Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.Template}" IsHitTestVisible="False"/>
       </Button>
       <Border Style="{StaticResource RecordingDivider}"/>
 
-      <Button Content="{loc:Localized Key='停止'}" AutomationProperties.AutomationId="RecordingStop" AutomationProperties.Name="{loc:Localized Key='停止并保存录屏'}" Style="{StaticResource AccentButton}" MinHeight="32" Padding="12,0" Click="OnStop" ToolTip="{loc:Localized Key='停止并保存'}"/>
+      <Button AutomationProperties.AutomationId="RecordingStop" AutomationProperties.Name="{loc:Localized Key='停止并保存录屏'}"
+              Style="{StaticResource DangerFillButton}" MinHeight="32" Padding="12,0" Click="OnStop" ToolTip="{loc:Localized Key='停止并保存'}">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <ContentControl Content="{StaticResource Icon.Stop}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Margin="0,0,6,0" IsHitTestVisible="False"/>
+          <TextBlock Text="{loc:Localized Key='停止'}" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
     </StackPanel>
   </Border>
 </Window>

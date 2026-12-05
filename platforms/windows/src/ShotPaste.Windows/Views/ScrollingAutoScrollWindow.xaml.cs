@@ -43,8 +43,7 @@ public partial class ScrollingAutoScrollWindow : Window
         _captureRegion = region;
         _capturing = true;
         IsAutoScrollEnabled = false;
-        ToggleIcon.Content = FindResource("Icon.Resume");
-        ToggleLabel.Text = LocalizationService.TranslatePhrase("自动滚动");
+        SyncToggleVisualState();
         ToggleButton.IsEnabled = false;
         if (!IsVisible) Show();
         ApplyPhysicalPlacement();
@@ -72,8 +71,7 @@ public partial class ScrollingAutoScrollWindow : Window
     {
         _capturing = false;
         IsAutoScrollEnabled = false;
-        ToggleIcon.Content = FindResource("Icon.Resume");
-        ToggleLabel.Text = LocalizationService.TranslatePhrase("自动滚动");
+        SyncToggleVisualState();
         ToggleButton.IsEnabled = false;
         if (IsVisible) Hide();
     }
@@ -88,10 +86,19 @@ public partial class ScrollingAutoScrollWindow : Window
     {
         if (!_capturing || !ToggleButton.IsEnabled) return;
         IsAutoScrollEnabled = !IsAutoScrollEnabled;
-        ToggleIcon.Content = FindResource(IsAutoScrollEnabled ? "Icon.Stop" : "Icon.Resume");
-        ToggleLabel.Text = LocalizationService.TranslatePhrase(IsAutoScrollEnabled ? "停止" : "自动滚动");
+        SyncToggleVisualState();
         ToggleRequested?.Invoke(this, EventArgs.Empty);
         ApplyPhysicalPlacement();
+    }
+
+    private void SyncToggleVisualState()
+    {
+        ToggleIcon.Content = FindResource(IsAutoScrollEnabled ? "Icon.Stop" : "Icon.Resume");
+        var label = LocalizationService.TranslatePhrase(IsAutoScrollEnabled ? "停止" : "自动滚动");
+        ToggleLabel.Text = label;
+        ToggleButton.Tag = IsAutoScrollEnabled ? "Selected" : null;
+        ToggleButton.ToolTip = label;
+        System.Windows.Automation.AutomationProperties.SetName(ToggleButton, label);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

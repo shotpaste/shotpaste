@@ -49,7 +49,10 @@ public partial class QuickAccessWindow : Window
         _countdown = new Services.QuickAccessCountdown(_countdownDuration);
         TitleText.Text = item.Title;
         if (item.Kind == CaptureKind.Audio)
-            TextPreviewContent.Text = "♫  " + Services.LocalizationService.TranslatePhrase("录音");
+        {
+            AudioPreviewIcon.Visibility = Visibility.Visible;
+            TextPreviewContent.Visibility = Visibility.Collapsed;
+        }
         var isTemporary = false;
         try
         {
@@ -171,6 +174,7 @@ public partial class QuickAccessWindow : Window
             return;
         }
         _keyboardMode = true;
+        Card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
         UpdateBadgeVisibility();
         PauseCountdown();
         Focusable = true;
@@ -195,6 +199,7 @@ public partial class QuickAccessWindow : Window
     {
         if (!_keyboardMode) return;
         _keyboardMode = false;
+        Card.SetResourceReference(Border.BorderBrushProperty, "HudBorderBrush");
         Focusable = false;
         ShowActivated = false;
         HoverOverlay.IsHitTestVisible = _isPointerOver;
@@ -426,7 +431,7 @@ public partial class QuickAccessWindow : Window
                 {
                     Width = 78,
                     Height = 28,
-                    Margin = new Thickness(1),
+                    Margin = new Thickness(2),
                     Opacity = 0,
                     IsHitTestVisible = false,
                     Focusable = false
@@ -509,10 +514,15 @@ public partial class QuickAccessWindow : Window
         _manipulationTranslation = e.CumulativeManipulation.Translation;
         _maximumManipulators = Math.Max(_maximumManipulators, e.Manipulators.Count());
         if (!_settings.Current.QuickAccessTwoFingerSwipeEnabled || _maximumManipulators < 2) return;
-        CardTranslateTransform.BeginAnimation(TranslateTransform.XProperty, null);
-        CardTranslateTransform.X = _manipulationTranslation.X;
-        CardSwipeRotate.Angle = Math.Clamp(_manipulationTranslation.X / Math.Max(1d, ActualWidth) * 4d, -4d, 4d);
-        Card.Opacity = Math.Clamp(1d - Math.Abs(_manipulationTranslation.X) / Math.Max(1d, ActualWidth * 1.5d), 0.35d, 1d);
+        HoverOverlay.Visibility = Visibility.Collapsed;
+        HoverOverlay.IsHitTestVisible = false;
+        if (!Services.AccessibilityPreferences.ReduceMotion)
+        {
+            CardTranslateTransform.BeginAnimation(TranslateTransform.XProperty, null);
+            CardTranslateTransform.X = _manipulationTranslation.X;
+            CardSwipeRotate.Angle = Math.Clamp(_manipulationTranslation.X / Math.Max(1d, ActualWidth) * 4d, -4d, 4d);
+            Card.Opacity = Math.Clamp(1d - Math.Abs(_manipulationTranslation.X) / Math.Max(1d, ActualWidth * 1.5d), 0.35d, 1d);
+        }
         e.Handled = true;
     }
 
@@ -615,7 +625,16 @@ public partial class QuickAccessWindow : Window
             data.SetData(System.Windows.DataFormats.UnicodeText, _item.Text);
         else return false;
         PauseCountdown();
-        var result = System.Windows.DragDrop.DoDragDrop(this, data, System.Windows.DragDropEffects.Copy);
+        Card.Opacity = 0.68;
+        System.Windows.DragDropEffects result;
+        try
+        {
+            result = System.Windows.DragDrop.DoDragDrop(this, data, System.Windows.DragDropEffects.Copy);
+        }
+        finally
+        {
+            Card.Opacity = 1;
+        }
         if (result != System.Windows.DragDropEffects.None)
         {
             Close();
