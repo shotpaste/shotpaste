@@ -6,41 +6,97 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="{DynamicResource Settings.TabPadding}" />
     <Setter Property="Margin" Value="{DynamicResource Settings.TabMargin}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
-    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TabItem}">
-          <Border x:Name="Chrome" MinWidth="82" CornerRadius="{DynamicResource Radius.Lg}" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-            <StackPanel HorizontalAlignment="Center">
-              <ContentControl Content="{TemplateBinding Tag}" ContentTemplate="{StaticResource Icon.Template}"
-                              Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,5" IsHitTestVisible="False" />
-              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
-            </StackPanel>
-          </Border>
+          <Grid Margin="{TemplateBinding Margin}" SnapsToDevicePixels="True">
+            <Border x:Name="FocusRing" Margin="-1" CornerRadius="{DynamicResource Radius.Md}"
+                    BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                    Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Md}"
+                    Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ContentControl Content="{TemplateBinding Tag}" ContentTemplate="{StaticResource Icon.Template}"
+                                Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,10,0"
+                                IsHitTestVisible="False" />
+                <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                  VerticalAlignment="Center" HorizontalAlignment="Left">
+                  <ContentPresenter.Resources>
+                    <Style TargetType="{x:Type TextBlock}">
+                      <Setter Property="TextWrapping" Value="Wrap" />
+                    </Style>
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+              </Grid>
+            </Border>
+          </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" /></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}" /></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" /><Setter TargetName="Chrome" Property="BorderThickness" Value="1" /></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentFillBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+              <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="IsMouseOver" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            </MultiTrigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.42" />
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
+
   <Style x:Key="SettingsTabControl" TargetType="{x:Type TabControl}">
-    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></Setter.Value></Setter>
+    <Setter Property="TabStripPlacement" Value="Left" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Vertical" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TabControl}">
-          <Grid KeyboardNavigation.TabNavigation="Local">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{DynamicResource TitleBarBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="0,0,0,1" Padding="10,8,10,10">
-              <ItemsPresenter KeyboardNavigation.TabIndex="1" HorizontalAlignment="Center" />
+          <Grid KeyboardNavigation.TabNavigation="Local" SnapsToDevicePixels="True">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{DynamicResource Settings.SidebarWidth}" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource ChromeBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0"
+                    Padding="10,12,10,12">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsPresenter KeyboardNavigation.TabIndex="1" />
+              </ScrollViewer>
             </Border>
-            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"
+            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent"
                               KeyboardNavigation.TabNavigation="Local" Opacity="1" />
           </Grid>
         </ControlTemplate>
@@ -51,23 +107,39 @@
   <Style x:Key="SettingsSubTabItem" TargetType="{x:Type TabItem}">
     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="12,6" />
-    <Setter Property="Margin" Value="2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
-    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TabItem}">
-          <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Sm}" Background="{TemplateBinding Background}"
-                  BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+          <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Sm}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" HorizontalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" /></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" /><Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}" /></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceBrush}" />
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+              <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -75,14 +147,24 @@
   </Style>
 
   <Style x:Key="SettingsSubTabControl" TargetType="{x:Type TabControl}">
-    <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></Setter.Value></Setter>
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TabControl}">
           <Grid KeyboardNavigation.TabNavigation="Local">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-            <Border HorizontalAlignment="Left" CornerRadius="{DynamicResource Radius.Lg}"
-                    Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="2">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border HorizontalAlignment="Left" CornerRadius="{DynamicResource Radius.Md}"
+                    Background="{DynamicResource SurfaceSubtleBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="3">
               <ItemsPresenter KeyboardNavigation.TabIndex="1" />
             </Border>
             <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"
@@ -92,4 +174,87 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- Modern default TabControl / TabItem styling (used by TranslationWindow and RecordingTranscriptWindow). -->
+  <Style x:Key="ShotPasteTabItem" TargetType="{x:Type TabItem}">
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="12,7" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+    <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type TabItem}">
+          <Grid SnapsToDevicePixels="True">
+            <Border x:Name="Chrome" CornerRadius="{DynamicResource Radius.Sm}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="Transparent" BorderThickness="1"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter ContentSource="Header" VerticalAlignment="Center" HorizontalAlignment="Center" />
+            </Border>
+            <Border x:Name="ActiveIndicator" Height="2" Margin="10,0,10,0"
+                    VerticalAlignment="Bottom" CornerRadius="1"
+                    Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}" />
+              <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+              <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.42" />
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource ShotPasteTabItem}" />
+
+  <Style x:Key="ShotPasteTabControl" TargetType="{x:Type TabControl}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type TabControl}">
+          <Grid KeyboardNavigation.TabNavigation="Local" SnapsToDevicePixels="True">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
+                    Padding="0,0,0,6" Margin="0,0,0,10">
+              <ItemsPresenter KeyboardNavigation.TabIndex="1" />
+            </Border>
+            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"
+                              KeyboardNavigation.TabNavigation="Local" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="{x:Type TabControl}" BasedOn="{StaticResource ShotPasteTabControl}" />
 </ResourceDictionary>

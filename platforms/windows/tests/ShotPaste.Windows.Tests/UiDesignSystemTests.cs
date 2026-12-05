@@ -188,8 +188,14 @@ public sealed class UiDesignSystemTests
                      ("HudSecondaryTextBrush", "HudInputBrush"),
                      ("HudSelectedTextBrush", "HudSelectedBrush"),
                      ("AccentForegroundBrush", "AccentFillBrush"),
+                     ("AccentForegroundBrush", "AccentHoverBrush"),
                      ("AccentForegroundBrush", "AccentPressedBrush"),
-                     ("AccentSoftForegroundBrush", "AccentSoftBrush")
+                     ("AccentSoftForegroundBrush", "AccentSoftBrush"),
+                     ("AccentForegroundBrush", "DangerFillBrush"),
+                     ("AccentForegroundBrush", "DangerHoverBrush"),
+                     ("AccentForegroundBrush", "DangerPressedBrush"),
+                     ("ScrimBadgeForegroundBrush", "ScrimBadgeBrush"),
+                     ("ScrimBadgeForegroundBrush", "KeystrokeBadgeBrush")
                  })
         {
             var surface = Composite(brushes[background], brushes["WindowBrush"]);
@@ -216,6 +222,43 @@ public sealed class UiDesignSystemTests
                  })
             Assert.Contains("ReduceMotion", File.ReadAllText(Path.Combine(sourceRoot, "Views", view)),
                 StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WindowsUiOverhaul_ProvidesDarkSafeControlsChromeAndFocusGuards()
+    {
+        var sourceRoot = FindRepositoryFile("platforms", "windows", "src", "ShotPaste.Windows");
+
+        var textBoxStyles = File.ReadAllText(Path.Combine(sourceRoot, "Resources", "Controls", "TextBox.xaml"));
+        Assert.Contains("ShotPastePasswordBox", textBoxStyles, StringComparison.Ordinal);
+        Assert.Contains("BorderlessSearchTextBox", textBoxStyles, StringComparison.Ordinal);
+
+        var tabStyles = File.ReadAllText(Path.Combine(sourceRoot, "Resources", "Controls", "Tabs.xaml"));
+        Assert.Contains("ShotPasteTabControl", tabStyles, StringComparison.Ordinal);
+        Assert.Contains("Settings.SidebarWidth", tabStyles, StringComparison.Ordinal);
+
+        var commonStyles = File.ReadAllText(Path.Combine(sourceRoot, "Resources", "Controls", "Common.xaml"));
+        Assert.Contains("ToolbarVerticalSeparator", commonStyles, StringComparison.Ordinal);
+        Assert.Contains("KeyCapBadge", commonStyles, StringComparison.Ordinal);
+        Assert.Contains("CalloutBannerInfo", commonStyles, StringComparison.Ordinal);
+
+        var toastCode = File.ReadAllText(Path.Combine(sourceRoot, "Views", "ToastWindow.xaml.cs"));
+        Assert.Contains("_presentationToken", toastCode, StringComparison.Ordinal);
+        Assert.Contains("WsExTransparent", toastCode, StringComparison.Ordinal);
+
+        var transcriptionWindow = File.ReadAllText(Path.Combine(sourceRoot, "Views", "TranscriptionResultsWindow.cs"));
+        Assert.Contains("WindowTitleBar", transcriptionWindow, StringComparison.Ordinal);
+
+        var mainView = File.ReadAllText(Path.Combine(sourceRoot, "Views", "MainWindow.xaml"));
+        var mainCode = File.ReadAllText(Path.Combine(sourceRoot, "Views", "MainWindow.xaml.cs"));
+        Assert.Contains("BorderlessSearchTextBox", mainView, StringComparison.Ordinal);
+        Assert.Contains("SearchBox.IsKeyboardFocusWithin", mainCode, StringComparison.Ordinal);
+
+        var pinnedCode = File.ReadAllText(Path.Combine(sourceRoot, "Views", "PinnedImageWindow.xaml.cs"));
+        Assert.Contains("SyncZoomLabel", pinnedCode, StringComparison.Ordinal);
+
+        var trayCode = File.ReadAllText(Path.Combine(sourceRoot, "Services", "TrayIconService.cs"));
+        Assert.Contains("NativeMethods.DestroyIcon", trayCode, StringComparison.Ordinal);
     }
 
     private static Dictionary<string, (double Alpha, (double R, double G, double B) Rgb)> ReadEffectiveBrushes(string themeFile)

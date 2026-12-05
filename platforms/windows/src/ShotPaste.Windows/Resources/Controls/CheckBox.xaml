@@ -9,7 +9,7 @@
     <Setter Property="BorderThickness" Value="{DynamicResource Control.BorderThickness}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-    <Setter Property="Margin" Value="0,5" />
+    <Setter Property="Margin" Value="0,4" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <Setter.Value>
@@ -58,7 +58,8 @@
                       CornerRadius="1"
                       Visibility="Collapsed" />
             </Grid>
-            <ContentPresenter Grid.Column="1"
+            <ContentPresenter x:Name="ContentHost"
+                              Grid.Column="1"
                               Margin="{DynamicResource CheckBox.ContentMargin}"
                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -66,6 +67,9 @@
                               SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
           </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+              <Setter TargetName="ContentHost" Property="Visibility" Value="Collapsed" />
+            </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlBackgroundHoverBrush}" />
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}" />
@@ -75,12 +79,28 @@
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentFillBrush}" />
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
               <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
             </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="True" />
+                <Condition Property="IsMouseOver" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+            </MultiTrigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="True" />
+                <Condition Property="IsPressed" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}" />
+            </MultiTrigger>
             <Trigger Property="IsChecked" Value="{x:Null}">
               <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentFillBrush}" />
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
               <Setter TargetName="IndeterminateMark" Property="Visibility" Value="Visible" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">

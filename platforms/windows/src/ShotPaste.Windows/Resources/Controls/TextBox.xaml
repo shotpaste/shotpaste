@@ -8,7 +8,8 @@
     <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionOpacity" Value="0.32" />
     <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource Control.BorderThickness}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -19,25 +20,30 @@
           <Grid SnapsToDevicePixels="True">
             <Border x:Name="FocusRing" Margin="-2" Background="Transparent"
                     BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
-                    CornerRadius="{DynamicResource Radius.Lg}" Opacity="0" IsHitTestVisible="False" />
+                    CornerRadius="{DynamicResource Radius.FocusRing}" Opacity="0" IsHitTestVisible="False" />
             <Border x:Name="Chrome" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="{DynamicResource Radius.Md}">
               <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
             </Border>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsMouseOver" Value="True" />
+                <Condition Property="IsKeyboardFocusWithin" Value="False" />
+              </MultiTrigger.Conditions>
               <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlBackgroundHoverBrush}" />
               <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}" />
-            </Trigger>
+            </MultiTrigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
               <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
               <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
             <Trigger Property="IsReadOnly" Value="True">
-              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.42" />
@@ -48,9 +54,86 @@
     </Setter>
   </Style>
   <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource ShotPasteTextBox}" />
+
   <Style x:Key="HudTextBox" TargetType="{x:Type TextBox}" BasedOn="{StaticResource ShotPasteTextBox}">
     <Setter Property="Background" Value="{DynamicResource HudInputBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource HudTextBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource HudBorderBrush}" />
   </Style>
+
+  <!-- Borderless search input for composite capsule search boxes (avoids clipped double focus ring). -->
+  <Style x:Key="BorderlessSearchTextBox" TargetType="{x:Type TextBox}">
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionOpacity" Value="0.32" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type TextBox}">
+          <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="ShotPastePasswordBox" TargetType="{x:Type PasswordBox}">
+    <Setter Property="FontFamily" Value="{DynamicResource Font.Family}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+    <Setter Property="MinHeight" Value="{DynamicResource Control.MinHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource Control.Padding}" />
+    <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionOpacity" Value="0.32" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Control.BorderThickness}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type PasswordBox}">
+          <Grid SnapsToDevicePixels="True">
+            <Border x:Name="FocusRing" Margin="-2" Background="Transparent"
+                    BorderBrush="{DynamicResource FocusRingBrush}" BorderThickness="2"
+                    CornerRadius="{DynamicResource Radius.FocusRing}" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{DynamicResource Radius.Md}">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsMouseOver" Value="True" />
+                <Condition Property="IsKeyboardFocusWithin" Value="False" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlBackgroundHoverBrush}" />
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}" />
+            </MultiTrigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.42" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource ShotPastePasswordBox}" />
 </ResourceDictionary>

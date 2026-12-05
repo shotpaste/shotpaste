@@ -23,9 +23,12 @@ internal static class HudPlacement
         var minY = workArea.Top + ScreenEdgeInset;
         var maxY = Math.Max(minY, workArea.Bottom - toolbarSize.Height - ScreenEdgeInset);
         var belowSelection = selection.Bottom + OutsideSelectionGap;
+        var aboveSelection = selection.Top - toolbarSize.Height - OutsideSelectionGap;
         var preferredY = belowSelection <= maxY
             ? belowSelection
-            : selection.Bottom - toolbarSize.Height - InsideSelectionBottomInset;
+            : aboveSelection >= minY
+                ? aboveSelection
+                : selection.Bottom - toolbarSize.Height - InsideSelectionBottomInset;
         var y = Math.Clamp(preferredY, minY, maxY);
         return new System.Windows.Point(x, y);
     }

@@ -66,7 +66,16 @@ public sealed class TrayIconService : IDisposable
             {
                 using var bitmap = new Bitmap(resource.Stream);
                 using var resized = new Bitmap(bitmap, 32, 32);
-                _ownedIcon = (Icon)Icon.FromHandle(resized.GetHicon()).Clone();
+                var iconHandle = resized.GetHicon();
+                try
+                {
+                    using var handleIcon = Icon.FromHandle(iconHandle);
+                    _ownedIcon = (Icon)handleIcon.Clone();
+                }
+                finally
+                {
+                    NativeMethods.DestroyIcon(iconHandle);
+                }
                 _icon.Icon = _ownedIcon;
             }
         }
@@ -210,11 +219,11 @@ public sealed class TrayIconService : IDisposable
         _oneShotItem.IsEnabled = !_isRecording;
         menu.Items.Add(_oneShotItem);
         menu.Items.Add(CreateSeparator());
-        _audioRecordingItem = CreateMenuItem("开始录音", settings.AudioRecordingHotkey, "Icon.Recording", settings,
+        _audioRecordingItem = CreateMenuItem("开始录音", settings.AudioRecordingHotkey, "Icon.Microphone", settings,
             () => AudioRecordingRequested?.Invoke(this, EventArgs.Empty));
         _audioRecordingItem.IsEnabled = !_isRecording;
         menu.Items.Add(_audioRecordingItem);
-        menu.Items.Add(CreateMenuItem("转写结果", null, "Icon.History", settings,
+        menu.Items.Add(CreateMenuItem("转写结果", null, "Icon.Transcript", settings,
             () => TranscriptionResultsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateSeparator());
         menu.Items.Add(CreateMenuItem("剪贴板历史", settings.HistoryHotkey, "Icon.History", settings,
@@ -223,6 +232,7 @@ public sealed class TrayIconService : IDisposable
             () => FocusQuickAccessRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(_focusQuickAccessItem);
         UpdateQuickAccessMenuVisibility();
+        menu.Items.Add(CreateSeparator());
         menu.Items.Add(CreateMenuItem("设置", null, "Icon.Settings", settings,
             () => SettingsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateSeparator());

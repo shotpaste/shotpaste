@@ -70,10 +70,37 @@ public partial class SettingsWindow : Window
         };
     }
 
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (Keyboard.FocusedElement is WpfTextBox focused && focused.Style == FindResource("HotkeyRecorder")) return;
+
+        var index = e.Key switch
+        {
+            Key.D1 or Key.NumPad1 => 0,
+            Key.D2 or Key.NumPad2 => 1,
+            Key.D3 or Key.NumPad3 => 2,
+            Key.D4 or Key.NumPad4 => 3,
+            Key.D5 or Key.NumPad5 => 4,
+            Key.D6 or Key.NumPad6 => 5,
+            Key.D7 or Key.NumPad7 => 6,
+            _ => -1
+        };
+        if (index < 0 || index >= SettingsTabs.Items.Count) return;
+        SettingsTabs.SelectedIndex = index;
+        e.Handled = true;
+    }
+
+    private void OnThemeSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_readyForLiveApply || _refreshingBindings) return;
+        if (ThemePicker?.SelectedValue is string theme) ThemeService.Apply(theme);
+    }
+
     private void UpdateUrlSchemeLabel()
     {
-        if (!AppBuildIdentity.Current.IsDebug || UrlSchemeCheckBox.Content is not string label) return;
-        UrlSchemeCheckBox.Content = label.Replace(
+        if (!AppBuildIdentity.Current.IsDebug || UrlSchemeDescriptionText is null || string.IsNullOrEmpty(UrlSchemeDescriptionText.Text)) return;
+        UrlSchemeDescriptionText.Text = UrlSchemeDescriptionText.Text.Replace(
             "shotpaste://",
             $"{AppBuildIdentity.Current.UrlScheme}://",
             StringComparison.OrdinalIgnoreCase);
@@ -180,7 +207,11 @@ public partial class SettingsWindow : Window
     }
 
     private void OnLiveSettingChanged(object sender, RoutedEventArgs e) => ScheduleLiveApply();
-    private void OnLiveSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ScheduleLiveApply();
+    private void OnLiveSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource is System.Windows.Controls.TabControl) return;
+        ScheduleLiveApply();
+    }
     private void OnLiveRangeChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => ScheduleLiveApply();
     private void OnLiveKeyboardFocusLost(object sender, KeyboardFocusChangedEventArgs e) => ScheduleLiveApply();
 
@@ -384,6 +415,7 @@ public partial class SettingsWindow : Window
             {
                 clearProperty.SetValue(_draft, string.Empty);
                 textBox.GetBindingExpression(WpfTextBox.TextProperty)?.UpdateTarget();
+                RefreshHotkeyStatuses();
             }
             return;
         }
@@ -507,8 +539,8 @@ public partial class SettingsWindow : Window
 
     private void UpdateDiagnosticRecoveryNotice()
     {
-        if (PreviousCrashNotice is null) return;
-        PreviousCrashNotice.Visibility = File.Exists(Path.Combine(AppPaths.Root, "crash.log"))
+        if (PreviousCrashNoticeBanner is null) return;
+        PreviousCrashNoticeBanner.Visibility = File.Exists(Path.Combine(AppPaths.Root, "crash.log"))
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
@@ -698,8 +730,13 @@ public partial class SettingsWindow : Window
             var action = _draft.QuickAccessActions[index];
             buttons[index].Content = action switch
             {
-                "Copy" => "复制", "SaveOrOpen" => "保存", "Close" => "关闭",
-                "Delete" => "删除", "Pin" => "贴图", "Drag" => "拖出", _ => "—"
+                "Copy" => LocalizationService.TranslatePhrase("复制"),
+                "SaveOrOpen" => LocalizationService.TranslatePhrase("保存"),
+                "Close" => LocalizationService.TranslatePhrase("关闭"),
+                "Delete" => LocalizationService.TranslatePhrase("删除"),
+                "Pin" => LocalizationService.TranslatePhrase("贴图"),
+                "Drag" => LocalizationService.TranslatePhrase("拖出"),
+                _ => "—"
             };
             buttons[index].Opacity = action == "None" ? 0.35 : 1;
             buttons[index].IsEnabled = action != "None";
@@ -815,8 +852,11 @@ public partial class SettingsWindow : Window
         {
             OneShotHotkey = string.Empty,
             HistoryHotkey = string.Empty,
-            RecordingPauseHotkey = string.Empty, RecordingAnnotationHotkey = string.Empty,
-            RecordingRestartHotkey = string.Empty, RecordingDeleteHotkey = string.Empty
+            AudioRecordingHotkey = string.Empty,
+            RecordingPauseHotkey = string.Empty,
+            RecordingAnnotationHotkey = string.Empty,
+            RecordingRestartHotkey = string.Empty,
+            RecordingDeleteHotkey = string.Empty
         };
         CopyHotkeys(empty);
     }
@@ -843,6 +883,7 @@ public partial class SettingsWindow : Window
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             HotkeySummaryText.Text = LocalizationService.TranslatePhrase("无法检查快捷键状态：") + exception.Message;
+            UpdateHotkeySummaryVisual("Icon.Warning", "WarningBrush");
             return;
         }
         var targets = new Dictionary<HotkeyAction, System.Windows.Controls.TextBlock>
@@ -859,23 +900,41 @@ public partial class SettingsWindow : Window
         {
             var result = results[pair.Key];
             pair.Value.TextWrapping = TextWrapping.Wrap;
+            var message = LocalizationService.TranslatePhrase(result.Message);
             pair.Value.Text = result.Availability switch
             {
-                HotkeyAvailability.Available => "✓ " + result.Message,
-                HotkeyAvailability.Disabled => "— " + result.Message,
-                _ => "⚠ " + result.Message
+                HotkeyAvailability.Available => "✓ " + message,
+                HotkeyAvailability.Disabled => "— " + message,
+                _ => "⚠ " + message
             };
             pair.Value.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
                 result.Availability == HotkeyAvailability.Available ? "SuccessBrush" :
                 result.Availability == HotkeyAvailability.Disabled ? "SecondaryTextBrush" : "WarningBrush");
         }
         var conflicts = results.Values.Count(result => result.Availability is HotkeyAvailability.Conflict or HotkeyAvailability.Invalid);
-        HotkeySummaryText.Text = !_draft.ShortcutsEnabled
-            ? "全局快捷键已停用"
-            : conflicts == 0
-            ? "所有已启用快捷键均可注册。"
-            : $"{conflicts} " + LocalizationService.TranslatePhrase(
+        if (!_draft.ShortcutsEnabled)
+        {
+            HotkeySummaryText.Text = LocalizationService.TranslatePhrase("全局快捷键已停用");
+            UpdateHotkeySummaryVisual("Icon.Info", "SecondaryTextBrush");
+        }
+        else if (conflicts == 0)
+        {
+            HotkeySummaryText.Text = LocalizationService.TranslatePhrase("所有已启用快捷键均可注册。");
+            UpdateHotkeySummaryVisual("Icon.CheckCircle", "SuccessBrush");
+        }
+        else
+        {
+            HotkeySummaryText.Text = $"{conflicts} " + LocalizationService.TranslatePhrase(
                 "个快捷键不可注册。请选择其他组合，或关闭占用该组合的应用后刷新状态。Windows 没有统一的全局快捷键管理页。");
+            UpdateHotkeySummaryVisual("Icon.Warning", "WarningBrush");
+        }
+    }
+
+    private void UpdateHotkeySummaryVisual(string iconKey, string brushKey)
+    {
+        if (HotkeySummaryIcon is null) return;
+        HotkeySummaryIcon.Content = FindResource(iconKey);
+        HotkeySummaryIcon.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, brushKey);
     }
 
     private void OnRestoreDefaults(object sender, RoutedEventArgs e)

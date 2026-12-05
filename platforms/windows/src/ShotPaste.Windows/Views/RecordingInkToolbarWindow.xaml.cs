@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ShotPaste.Windows.Models;
 using ShotPaste.Windows.Services;
 using Forms = System.Windows.Forms;
@@ -27,9 +29,11 @@ public partial class RecordingInkToolbarWindow : Window
         InitializeComponent();
         WindowAppearanceService.Attach(this, WindowBackdropKind.Acrylic);
         WidthSlider.Value = ink.State.StrokeWidth;
+        WidthValueText.Text = Math.Round(ink.State.StrokeWidth).ToString();
         FadeCheckBox.IsChecked = ink.State.FadeEnabled;
         RefreshPolicyEditor();
         RefreshSelectedTool();
+        RefreshSelectedColor();
         _initializing = false;
         Loaded += (_, _) => PositionNearCapture();
         if (_recordingToolbar is not null)
@@ -43,6 +47,19 @@ public partial class RecordingInkToolbarWindow : Window
                 _recordingToolbar.SizeChanged -= OnOwnerGeometryChanged;
             };
         }
+    }
+
+    private void OnWindowMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        var source = e.OriginalSource as DependencyObject;
+        while (source is not null)
+        {
+            if (source is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.RangeBase or System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.Primitives.Selector)
+                return;
+            source = VisualTreeHelper.GetParent(source);
+        }
+        try { DragMove(); } catch (InvalidOperationException) { }
     }
 
     private void PositionNearCapture()
@@ -98,17 +115,36 @@ public partial class RecordingInkToolbarWindow : Window
             if (selected) child.SetResourceReference(WpfButton.BackgroundProperty, "HudSelectedBrush");
             else child.ClearValue(BackgroundProperty);
             child.SetResourceReference(WpfButton.ForegroundProperty, selected ? "HudSelectedTextBrush" : "HudTextBrush");
-            child.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+            child.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium;
+            AutomationProperties.SetItemStatus(child, selected ? LocalizationService.TranslatePhrase("已选择") : string.Empty);
+        }
+    }
+
+    private void RefreshSelectedColor()
+    {
+        if (ColorPanel is null) return;
+        var current = _ink.State.StrokeColor;
+        foreach (var swatch in ColorPanel.Children.OfType<WpfButton>())
+        {
+            var selected = swatch.Tag is string color && string.Equals(color, current, StringComparison.OrdinalIgnoreCase);
+            swatch.SetResourceReference(BorderBrushProperty, selected ? "AccentBrush" : "HudSwatchBorderBrush");
+            swatch.BorderThickness = selected ? new Thickness(2) : new Thickness(1);
+            AutomationProperties.SetItemStatus(swatch, selected ? LocalizationService.TranslatePhrase("已选择") : string.Empty);
         }
     }
 
     private void OnColor(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfButton { Tag: string color }) _ink.SetStrokeColor(color);
+        if (sender is WpfButton { Tag: string color })
+        {
+            _ink.SetStrokeColor(color);
+            RefreshSelectedColor();
+        }
     }
 
     private void OnWidthChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        if (WidthValueText is not null) WidthValueText.Text = Math.Round(e.NewValue).ToString();
         if (!_initializing) _ink.SetStrokeWidth(e.NewValue);
     }
 
@@ -157,6 +193,6 @@ public partial class RecordingInkToolbarWindow : Window
         _initializing = false;
         UpdateClearValueEditor();
     }
-    private void OnClose(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
+    private void OnClose(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 }

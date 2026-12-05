@@ -28,8 +28,12 @@ public static class ToastService
 
         if (_current is null || !_current.IsLoaded)
         {
-            _current = new ToastWindow();
-            _current.Closed += (_, _) => _current = null;
+            var toast = new ToastWindow();
+            _current = toast;
+            toast.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_current, toast)) _current = null;
+            };
         }
         _current.Present(title, message, kind, duration ?? TimeSpan.FromSeconds(2.5));
     }

@@ -309,6 +309,14 @@ public partial class MainWindow : Window
         OnFilterChanged(sender, e);
     }
 
+    private void OnSearchFocusChanged(object sender, RoutedEventArgs e)
+    {
+        if (SearchIcon is null) return;
+        SearchIcon.SetResourceReference(
+            System.Windows.Controls.Control.ForegroundProperty,
+            SearchBox.IsKeyboardFocusWithin ? "AccentBrush" : "SecondaryTextBrush");
+    }
+
     private void UpdateKindPills()
     {
         if (ScreenshotFilter?.Parent is not Panel panel) return;
@@ -317,9 +325,10 @@ public partial class MainWindow : Window
             var selected = Equals(button.Tag?.ToString(), _selectedKind);
             if (selected)
             {
-                button.SetResourceReference(Button.BackgroundProperty, "AccentSoftBrush");
-                button.SetResourceReference(Button.ForegroundProperty, "AccentSoftForegroundBrush");
-                button.SetResourceReference(Button.BorderBrushProperty, "AccentBrush");
+                button.SetResourceReference(Button.BackgroundProperty, "AccentFillBrush");
+                button.SetResourceReference(Button.ForegroundProperty, "AccentForegroundBrush");
+                button.SetResourceReference(Button.BorderBrushProperty, "AccentFillBrush");
+                button.FontWeight = FontWeights.SemiBold;
                 AutomationProperties.SetItemStatus(button, LocalizedDialogService.Text("已选择"));
             }
             else
@@ -327,6 +336,7 @@ public partial class MainWindow : Window
                 button.ClearValue(Button.BackgroundProperty);
                 button.ClearValue(Button.ForegroundProperty);
                 button.ClearValue(Button.BorderBrushProperty);
+                button.ClearValue(Button.FontWeightProperty);
                 AutomationProperties.SetItemStatus(button, string.Empty);
             }
         }
@@ -336,6 +346,10 @@ public partial class MainWindow : Window
     {
         if (EmptyState is null || HistoryItems is null) return;
         EmptyState.Visibility = HistoryItems.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (EmptyClearSearchButton is not null)
+            EmptyClearSearchButton.Visibility = !string.IsNullOrWhiteSpace(SearchBox?.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (ClearHistoryButton is not null)
+            ClearHistoryButton.IsEnabled = _history.Items.Count > 0;
     }
 
     private void OnClearSearch(object sender, RoutedEventArgs e) => SearchBox.Clear();
@@ -431,11 +445,42 @@ public partial class MainWindow : Window
 
     private async void OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == System.Windows.Input.Key.A && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+        var ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
+        if (ctrl && e.Key == System.Windows.Input.Key.F)
+        {
+            if (SearchContainer.Visibility == Visibility.Visible)
+            {
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                e.Handled = true;
+            }
+            return;
+        }
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+            {
+                SearchBox.Clear();
+                e.Handled = true;
+                return;
+            }
+            if (HistoryItems.SelectedItems.Count > 0)
+            {
+                HistoryItems.UnselectAll();
+                e.Handled = true;
+                return;
+            }
+            Hide();
+            e.Handled = true;
+            return;
+        }
+        if (SearchBox.IsKeyboardFocusWithin) return;
+
+        if (e.Key == System.Windows.Input.Key.A && ctrl)
         {
             HistoryItems.SelectAll(); e.Handled = true;
         }
-        else if (e.Key == System.Windows.Input.Key.C && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+        else if (e.Key == System.Windows.Input.Key.C && ctrl)
         {
             _controller.CopyHistoryItems(HistoryItems.SelectedItems.Cast<CaptureHistoryItem>()); e.Handled = true;
         }

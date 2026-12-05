@@ -53,7 +53,9 @@ public partial class RecordingToolbarWindow : Window
         _saveSettings = saveSettings;
         var settings = settingsProvider();
         _microphone = new MicrophoneLevelMonitor(settings);
-        MicrophonePanel.Visibility = settings.RecordMicrophone ? Visibility.Visible : Visibility.Collapsed;
+        var showMicrophone = settings.RecordMicrophone;
+        MicrophonePanel.Visibility = showMicrophone ? Visibility.Visible : Visibility.Collapsed;
+        MicrophoneDivider.Visibility = MicrophonePanel.Visibility;
         _timer.Tick += (_, _) =>
         {
             var processing = _recording.IsPostProcessing;
@@ -123,9 +125,8 @@ public partial class RecordingToolbarWindow : Window
             _ => ("未启用", "HudSecondaryTextBrush")
         };
         MicrophoneStateText.Text = LocalizationService.TranslatePhrase(text);
-        var brush = (System.Windows.Media.Brush)FindResource(brushKey);
-        MicrophoneDot.Fill = brush;
-        MicrophoneMeter.Foreground = brush;
+        MicrophoneDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
+        MicrophoneMeter.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, brushKey);
         MicrophonePanel.ToolTip = LocalizationService.TranslatePhrase(text);
     }
 
@@ -190,22 +191,36 @@ public partial class RecordingToolbarWindow : Window
         if (_displayedPaused == paused) return;
         _displayedPaused = paused;
         PauseGlyph.Content = FindResource(paused ? "Icon.Resume" : "Icon.Pause");
-        PauseButton.ToolTip = LocalizationService.TranslatePhrase(paused ? "继续录制" : "暂停录制");
-        AutomationProperties.SetName(PauseButton,
-            LocalizationService.TranslatePhrase(paused ? "继续录制" : "暂停录制"));
-        StatusDot.Fill = (System.Windows.Media.Brush)FindResource(paused ? "WarningBrush" : "Annotation.RedBrush");
+        var pauseLabel = LocalizationService.TranslatePhrase(paused ? "继续录制" : "暂停录制");
+        PauseButton.ToolTip = pauseLabel;
+        AutomationProperties.SetName(PauseButton, pauseLabel);
+        if (paused)
+        {
+            PauseButton.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "WarningSoftBrush");
+            PauseButton.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "WarningBrush");
+        }
+        else
+        {
+            PauseButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            PauseButton.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+        }
+        StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, paused ? "WarningBrush" : "Annotation.RedBrush");
+        TimerText.Opacity = paused ? 0.68 : 1;
         if (paused) _pulse?.Stop(this);
-        StatusDot.Opacity = paused ? 0.55 : 1;
+        StatusDot.Opacity = paused ? 0.65 : 1;
         if (!paused) StartPulse();
     }
+
     public void SetPenActive(bool active)
     {
-        PenButton.SetResourceReference(System.Windows.Controls.Button.BackgroundProperty, active ? "HudSelectedBrush" : "HudInputBrush");
-        PenButton.SetResourceReference(System.Windows.Controls.Button.ForegroundProperty, active ? "HudSelectedTextBrush" : "HudTextBrush");
+        PenButton.Tag = active ? "Selected" : null;
+        PenButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+        PenButton.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
         PenButton.ToolTip = LocalizationService.TranslatePhrase(active ? "关闭标注" : "在录制画面上标注");
         AutomationProperties.SetName(PenButton,
             LocalizationService.TranslatePhrase(active ? "关闭录屏标注" : "打开录屏标注"));
     }
+
     internal Rect GetPenAnchorBounds()
     {
         if (!PenButton.IsLoaded) return new Rect(Left, Top, 0, 0);
@@ -218,6 +233,7 @@ public partial class RecordingToolbarWindow : Window
         }
         return new Rect(topLeft, bottomRight);
     }
+
     internal Rect GetMonitorWorkingAreaInDips()
     {
         var handle = new WindowInteropHelper(this).Handle;
@@ -228,6 +244,7 @@ public partial class RecordingToolbarWindow : Window
         var bottomRight = transform.Transform(new WpfPoint(screen.WorkingArea.Right, screen.WorkingArea.Bottom));
         return new Rect(topLeft, bottomRight);
     }
+
     private void OnWindowMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (e.ChangedButton != System.Windows.Input.MouseButton.Left) return;
@@ -242,6 +259,7 @@ public partial class RecordingToolbarWindow : Window
         }
         catch (InvalidOperationException) { }
     }
+
     private void OnStop(object sender, RoutedEventArgs e) => StopRequested?.Invoke(this, EventArgs.Empty);
     private void OnRestart(object sender, RoutedEventArgs e) => RestartRequested?.Invoke(this, EventArgs.Empty);
     private void OnDelete(object sender, RoutedEventArgs e) => DeleteRequested?.Invoke(this, EventArgs.Empty);

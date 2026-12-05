@@ -28,22 +28,25 @@ public partial class ShotPasteDialogWindow : Window
         ConfigureIcon(image);
         ConfigureButtons(buttons, customButtonText);
         FitLocalizedChrome(caption);
+        Loaded += (_, _) => WindowAppearanceService.ConstrainToWorkingArea(this);
         Closing += OnClosing;
     }
 
     private void FitLocalizedChrome(string caption)
     {
-        var requiredButtonWidth = 36d;
+        var requiredButtonWidth = 44d;
         foreach (var button in new[] { TertiaryButton, SecondaryButton, PrimaryButton }
                      .Where(button => button.Visibility == Visibility.Visible))
         {
             button.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-            requiredButtonWidth += button.DesiredSize.Width + button.Margin.Left + button.Margin.Right;
+            requiredButtonWidth += Math.Max(button.MinWidth, button.DesiredSize.Width) + button.Margin.Left + button.Margin.Right;
         }
 
         var displayedTitle = AppBuildIdentity.Current.FormatWindowTitle(caption);
+        var titleFont = TryFindResource("Font.Family") as System.Windows.Media.FontFamily ?? System.Windows.SystemFonts.MessageFontFamily;
+        var titleSize = TryFindResource("FontSize.Body") is double size ? size : 13d;
         var titleTypeface = new Typeface(
-            System.Windows.SystemFonts.MessageFontFamily,
+            titleFont,
             FontStyles.Normal,
             FontWeights.SemiBold,
             FontStretches.Normal);
@@ -52,25 +55,27 @@ public partial class ShotPasteDialogWindow : Window
             CultureInfo.CurrentUICulture,
             System.Windows.FlowDirection.LeftToRight,
             titleTypeface,
-            System.Windows.SystemFonts.MessageFontSize,
+            titleSize,
             System.Windows.Media.Brushes.Black,
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        const double titleIconAndCloseAllowance = 112d;
+        const double titleIconAndCloseAllowance = 120d;
         var requiredTitleWidth = titleMeasurement.WidthIncludingTrailingWhitespace + titleIconAndCloseAllowance;
         Width = Math.Clamp(Math.Ceiling(Math.Max(requiredButtonWidth, requiredTitleWidth)), MinWidth, MaxWidth);
     }
 
     private void ConfigureIcon(MessageBoxImage image)
     {
-        var (iconKey, gradientKey) = image switch
+        var (iconKey, backgroundKey, accentKey) = image switch
         {
-            MessageBoxImage.Warning => ("Icon.Warning", "Toast.WarningGradient"),
-            MessageBoxImage.Error => ("Icon.Error", "Toast.ErrorGradient"),
-            MessageBoxImage.Question => ("Icon.Info", "Toast.InfoGradient"),
-            _ => ("Icon.Info", "Toast.InfoGradient")
+            MessageBoxImage.Warning => ("Icon.Warning", "WarningSoftBrush", "WarningBrush"),
+            MessageBoxImage.Error => ("Icon.Error", "DangerSoftBrush", "DangerBrush"),
+            MessageBoxImage.Question => ("Icon.Info", "AccentSubtleBrush", "AccentBrush"),
+            _ => ("Icon.Info", "AccentSubtleBrush", "AccentBrush")
         };
         IconPath.Data = (Geometry)FindResource(iconKey);
-        IconBackground.Background = (System.Windows.Media.Brush)FindResource(gradientKey);
+        IconPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, accentKey);
+        IconBackground.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, backgroundKey);
+        IconBackground.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, accentKey);
     }
 
     private void ConfigureButtons(MessageBoxButton buttons, IReadOnlyList<string>? customButtonText)

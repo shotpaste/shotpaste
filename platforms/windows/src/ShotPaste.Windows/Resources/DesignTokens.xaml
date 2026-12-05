@@ -2,8 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
   <!-- Spacing: shared 8pt grid with the macOS implementation. -->
+  <sys:Double x:Key="Space.Xxs">2</sys:Double>
   <sys:Double x:Key="Space.Xs">4</sys:Double>
   <sys:Double x:Key="Space.Sm">8</sys:Double>
+  <sys:Double x:Key="Space.Smd">12</sys:Double>
   <sys:Double x:Key="Space.Md">16</sys:Double>
   <sys:Double x:Key="Space.Lg">24</sys:Double>
   <sys:Double x:Key="Space.Xl">32</sys:Double>
@@ -12,19 +14,26 @@
   <CornerRadius x:Key="Radius.Xs">4</CornerRadius>
   <CornerRadius x:Key="Radius.Sm">6</CornerRadius>
   <CornerRadius x:Key="Radius.Md">8</CornerRadius>
+  <CornerRadius x:Key="Radius.FocusRing">10</CornerRadius>
   <CornerRadius x:Key="Radius.Lg">12</CornerRadius>
   <CornerRadius x:Key="Radius.Toolbar">12</CornerRadius>
   <CornerRadius x:Key="Radius.Card">12</CornerRadius>
   <CornerRadius x:Key="Radius.Window">16</CornerRadius>
-  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">16</CornerRadius>
+  <CornerRadius x:Key="Radius.Circle">32</CornerRadius>
 
   <!-- Typography. -->
   <FontFamily x:Key="Font.Family">Segoe UI Variable Text, Segoe UI</FontFamily>
-  <sys:Double x:Key="FontSize.Label.Small">12</sys:Double>
+  <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, Courier New</FontFamily>
+  <sys:Double x:Key="FontSize.Footnote">11</sys:Double>
+  <sys:Double x:Key="FontSize.Label.Small">11.5</sys:Double>
   <sys:Double x:Key="FontSize.Label.Medium">12</sys:Double>
   <sys:Double x:Key="FontSize.SectionHeader">12</sys:Double>
   <sys:Double x:Key="FontSize.Body">13</sys:Double>
-  <FontWeight x:Key="FontWeight.Medium">Normal</FontWeight>
+  <sys:Double x:Key="FontSize.SectionTitle">13</sys:Double>
+  <sys:Double x:Key="FontSize.Headline">14</sys:Double>
+  <sys:Double x:Key="FontSize.Title">16</sys:Double>
+  <FontWeight x:Key="FontWeight.Medium">Medium</FontWeight>
   <FontWeight x:Key="FontWeight.SectionHeader">SemiBold</FontWeight>
 
   <!-- Control geometry. -->
@@ -35,11 +44,11 @@
   <sys:Double x:Key="CheckBox.GlyphSize">16</sys:Double>
   <sys:Double x:Key="CheckBox.FocusSize">20</sys:Double>
   <sys:Double x:Key="RadioButton.GlyphSize">16</sys:Double>
-  <sys:Double x:Key="ToggleSwitch.Width">34</sys:Double>
+  <sys:Double x:Key="ToggleSwitch.Width">36</sys:Double>
   <sys:Double x:Key="ToggleSwitch.Height">20</sys:Double>
   <sys:Double x:Key="ToggleSwitch.ThumbSize">14</sys:Double>
   <sys:Double x:Key="Slider.TrackHeight">4</sys:Double>
-  <sys:Double x:Key="Slider.ThumbSize">14</sys:Double>
+  <sys:Double x:Key="Slider.ThumbSize">16</sys:Double>
   <sys:Double x:Key="ScrollBar.Thickness">8</sys:Double>
   <sys:Double x:Key="ScrollBar.ThumbThickness">4</sys:Double>
   <sys:Double x:Key="Window.TitleBarHeight">44</sys:Double>
@@ -47,7 +56,8 @@
   <sys:Double x:Key="Menu.IconSize">16</sys:Double>
   <sys:Double x:Key="Toast.IconSize">18</sys:Double>
   <sys:Double x:Key="Popup.MaxHeight">360</sys:Double>
-  <Thickness x:Key="Control.Padding">10,6</Thickness>
+  <GridLength x:Key="Settings.SidebarWidth">214</GridLength>
+  <Thickness x:Key="Control.Padding">11,6</Thickness>
   <Thickness x:Key="Control.CompactPadding">8,4</Thickness>
   <Thickness x:Key="Control.BorderThickness">1</Thickness>
   <Thickness x:Key="Control.NoBorder">0</Thickness>
@@ -55,57 +65,87 @@
   <Thickness x:Key="CheckBox.ContentMargin">8,0,0,0</Thickness>
   <Thickness x:Key="ToggleSwitch.ContentMargin">9,0,0,0</Thickness>
   <Thickness x:Key="ComboBox.ItemPadding">10,7</Thickness>
-  <Thickness x:Key="ComboBox.PopupPadding">4</Thickness>
-  <Thickness x:Key="Menu.ItemPadding">12,9</Thickness>
-  <Thickness x:Key="Menu.PopupPadding">7</Thickness>
+  <Thickness x:Key="ComboBox.PopupPadding">5</Thickness>
+  <Thickness x:Key="Menu.ItemPadding">10,7</Thickness>
+  <Thickness x:Key="Menu.PopupPadding">6</Thickness>
   <Thickness x:Key="Toast.Padding">14,10</Thickness>
   <Thickness x:Key="ToolTip.Padding">9,6</Thickness>
-  <Thickness x:Key="Settings.TabPadding">10,9</Thickness>
-  <Thickness x:Key="Settings.TabMargin">2,0</Thickness>
-  <Thickness x:Key="Settings.CardPadding">18</Thickness>
-  <Thickness x:Key="Settings.CardMargin">0,0,0,18</Thickness>
-  <Thickness x:Key="Settings.SectionMargin">4,0,0,10</Thickness>
+  <Thickness x:Key="Settings.TabPadding">11,8</Thickness>
+  <Thickness x:Key="Settings.TabMargin">0,1</Thickness>
+  <Thickness x:Key="Settings.CardPadding">16</Thickness>
+  <Thickness x:Key="Settings.CardMargin">0,0,0,16</Thickness>
+  <Thickness x:Key="Settings.SectionMargin">4,0,0,8</Thickness>
 
   <!-- Motion and shadow metrics. -->
   <Duration x:Key="Animation.Fast">0:0:0.15</Duration>
   <Duration x:Key="Animation.Press">0:0:0.10</Duration>
   <Duration x:Key="Animation.Panel">0:0:0.18</Duration>
-  <sys:Double x:Key="Shadow.Popup.Blur">20</sys:Double>
-  <sys:Double x:Key="Shadow.Popup.Depth">5</sys:Double>
-  <sys:Double x:Key="Shadow.Popup.Opacity">0.20</sys:Double>
+  <sys:Double x:Key="Shadow.Popup.Blur">22</sys:Double>
+  <sys:Double x:Key="Shadow.Popup.Depth">6</sys:Double>
+  <sys:Double x:Key="Shadow.Popup.Opacity">0.18</sys:Double>
+  <sys:Double x:Key="Shadow.Card.Blur">12</sys:Double>
+  <sys:Double x:Key="Shadow.Card.Depth">3</sys:Double>
+  <sys:Double x:Key="Shadow.Card.Opacity">0.10</sys:Double>
   <sys:Double x:Key="Shadow.Direction">270</sys:Double>
 
-  <!-- Product accent; theme dictionaries provide readable text and solid-fill variants. -->
-  <Color x:Key="AccentColor">#FF3478F6</Color>
+  <!-- Product accent and Light fallbacks (so standalone loaders like ScrollingE2E resolve all control brushes). -->
+  <Color x:Key="AccentColor">#FF2563EB</Color>
+  <Color x:Key="ShadowColor">#FF000000</Color>
+  <SolidColorBrush x:Key="TextBrush" Color="#FF202534" />
+  <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF606978" />
+  <SolidColorBrush x:Key="WindowBrush" Color="#FFF6F7FB" />
+  <SolidColorBrush x:Key="ChromeBrush" Color="#FFFBFCFF" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="SurfaceSecondaryBrush" Color="#FFEFF2F8" />
+  <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#FFEFF2F8" />
+  <SolidColorBrush x:Key="BorderBrush" Color="#FFDCE1EA" />
+  <SolidColorBrush x:Key="DividerBrush" Color="#FFE5E9F1" />
+  <SolidColorBrush x:Key="HoverBackgroundBrush" Color="#FFEDF1F8" />
+  <SolidColorBrush x:Key="PressedBackgroundBrush" Color="#FFE2E8F4" />
+  <SolidColorBrush x:Key="ControlBackgroundBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="ControlBackgroundHoverBrush" Color="#FFEDF1F8" />
+  <SolidColorBrush x:Key="ControlBackgroundPressedBrush" Color="#FFE2E8F4" />
+  <SolidColorBrush x:Key="ControlBorderBrush" Color="#FFDCE1EA" />
+  <SolidColorBrush x:Key="ControlBorderHoverBrush" Color="#FFADB7C8" />
+  <SolidColorBrush x:Key="InnerHighlightBrush" Color="#D9FFFFFF" />
   <SolidColorBrush x:Key="AccentBrush" Color="#FF2563EB" />
   <SolidColorBrush x:Key="AccentSoftForegroundBrush" Color="#FF2563EB" />
   <SolidColorBrush x:Key="AccentFillBrush" Color="#FF2563EB" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF1D4ED8" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#FF1E40AF" />
   <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFE8F0FF" />
-  <SolidColorBrush x:Key="AccentPressedBrush" Color="#FF1D4ED8" />
-  <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentSubtleBrush" Color="#1C2563EB" />
+  <SolidColorBrush x:Key="FocusRingBrush" Color="#FF2563EB" />
   <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFFFF" />
 
   <!-- Floating tools follow the application theme; opaque chrome protects readability over any capture. -->
   <SolidColorBrush x:Key="HudBrush" Color="#FFFBFCFF" />
   <SolidColorBrush x:Key="HudBorderBrush" Color="#FFDCE1EA" />
   <SolidColorBrush x:Key="HudHoverBrush" Color="#FFEDF1F8" />
-  <SolidColorBrush x:Key="HudPressedBrush" Color="#FFE1E7F1" />
+  <SolidColorBrush x:Key="HudPressedBrush" Color="#FFE2E8F4" />
   <SolidColorBrush x:Key="HudSelectedBrush" Color="#FF2563EB" />
   <SolidColorBrush x:Key="HudSelectedTextBrush" Color="#FFFFFFFF" />
-  <SolidColorBrush x:Key="HudInputBrush" Color="#FFF1F4F9" />
+  <SolidColorBrush x:Key="HudInputBrush" Color="#FFEFF2F8" />
   <SolidColorBrush x:Key="HudOverlayBrush" Color="#F2FBFCFF" />
   <SolidColorBrush x:Key="HudBadgeBrush" Color="#F2FBFCFF" />
   <SolidColorBrush x:Key="HudPreviewBrush" Color="#FFE8EDF5" />
   <SolidColorBrush x:Key="HudTextBrush" Color="#FF202534" />
   <SolidColorBrush x:Key="HudSecondaryTextBrush" Color="#FF606978" />
-  <SolidColorBrush x:Key="HudDividerBrush" Color="#FFDCE1EA" />
+  <SolidColorBrush x:Key="HudDividerBrush" Color="#FFE5E9F1" />
   <SolidColorBrush x:Key="HudSwatchBorderBrush" Color="#FFADB7C8" />
-  <SolidColorBrush x:Key="DangerBrush" Color="#FFC43B45" />
-  <SolidColorBrush x:Key="DangerSoftBrush" Color="#FFFF5A57" Opacity="0.14" />
+  <SolidColorBrush x:Key="ScrimDarkBrush" Color="#6B000000" />
+  <SolidColorBrush x:Key="ScrimBadgeBrush" Color="#BF121620" />
+  <SolidColorBrush x:Key="ScrimBadgeForegroundBrush" Color="#FFFFFFFF" />
+  <SolidColorBrush x:Key="KeystrokeBadgeBrush" Color="#F0181D27" />
+  <SolidColorBrush x:Key="DangerBrush" Color="#FFC92A3A" />
+  <SolidColorBrush x:Key="DangerFillBrush" Color="#FFC92A3A" />
+  <SolidColorBrush x:Key="DangerHoverBrush" Color="#FFB42333" />
+  <SolidColorBrush x:Key="DangerPressedBrush" Color="#FF9A1D2B" />
+  <SolidColorBrush x:Key="DangerSoftBrush" Color="#1AC92A3A" />
   <SolidColorBrush x:Key="WarningBrush" Color="#FF956300" />
-  <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFFF9F0A" Opacity="0.14" />
-  <SolidColorBrush x:Key="SuccessBrush" Color="#FF167D3E" />
-  <SolidColorBrush x:Key="SuccessSoftBrush" Color="#FF30D158" Opacity="0.15" />
+  <SolidColorBrush x:Key="WarningSoftBrush" Color="#1CC26A00" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#FF15803D" />
+  <SolidColorBrush x:Key="SuccessSoftBrush" Color="#1C15803D" />
   <SolidColorBrush x:Key="InfoBrush" Color="#FF2563EB" />
   <LinearGradientBrush x:Key="Toast.InfoGradient" StartPoint="0,0" EndPoint="1,1">
     <GradientStop Color="#FF64D2FF" Offset="0"/><GradientStop Color="#FF0A84FF" Offset="1"/>
@@ -127,7 +167,7 @@
   <SolidColorBrush x:Key="Capture.HitTargetBrush" Color="#01000000" />
   <SolidColorBrush x:Key="Capture.SelectionFillBrush" Color="#140A84FF" />
   <SolidColorBrush x:Key="Capture.MarqueeFillBrush" Color="#1F0A84FF" />
-  <SolidColorBrush x:Key="Capture.SelectionBrush" Color="#FF0A84FF" />
+  <SolidColorBrush x:Key="Capture.SelectionBrush" Color="#FF2563EB" />
   <SolidColorBrush x:Key="Capture.MagnifierGridBrush" Color="#66FFFFFF" />
   <SolidColorBrush x:Key="Annotation.RedBrush" Color="#FFFF453A" />
   <SolidColorBrush x:Key="Annotation.OrangeBrush" Color="#FFFF9F0A" />

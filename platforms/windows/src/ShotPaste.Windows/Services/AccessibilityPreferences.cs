@@ -7,18 +7,22 @@ internal static class AccessibilityPreferences
 {
     private static readonly string[] OverrideKeys =
     [
-        "WindowBrush", "HistoryHudBrush", "SurfaceBrush", "SurfaceSecondaryBrush",
+        "WindowBrush", "HistoryHudBrush", "ChromeBrush", "SurfaceBrush", "SurfaceSecondaryBrush", "SurfaceSubtleBrush",
         "ControlBackgroundBrush", "ControlBackgroundHoverBrush", "ControlBackgroundPressedBrush",
         "PopupBackgroundBrush", "WindowBackdropBrush", "TitleBarBrush", "ToastBackgroundBrush",
         "TextBrush", "SecondaryTextBrush", "HudTextBrush", "HudSecondaryTextBrush",
-        "BorderBrush", "ControlBorderBrush", "ControlBorderHoverBrush", "PopupBorderBrush",
+        "BorderBrush", "DividerBrush", "MenuSeparatorBrush", "ControlBorderBrush", "ControlBorderHoverBrush", "PopupBorderBrush",
         "HudBrush", "HudBorderBrush", "HudInputBrush", "HudOverlayBrush", "HudBadgeBrush",
         "HudPreviewBrush", "HudDividerBrush", "HudSwatchBorderBrush",
         "HudHoverBrush", "HudPressedBrush", "HudSelectedBrush", "HudSelectedTextBrush",
         "Pinned.BackgroundBrush", "Pinned.BorderBrush",
         "Pinned.ToolbarBackgroundBrush", "Pinned.ToolbarBorderBrush",
-        "AccentBrush", "AccentFillBrush", "AccentPressedBrush", "AccentSoftBrush", "AccentSoftForegroundBrush",
-        "FocusRingBrush", "AccentForegroundBrush",
+        "AccentBrush", "AccentFillBrush", "AccentHoverBrush", "AccentPressedBrush",
+        "AccentSoftBrush", "AccentSubtleBrush", "AccentSoftForegroundBrush",
+        "FocusRingBrush", "AccentForegroundBrush", "InnerHighlightBrush",
+        "DangerFillBrush", "DangerHoverBrush", "DangerPressedBrush", "DangerSoftBrush",
+        "WarningSoftBrush", "SuccessSoftBrush",
+        "ScrimDarkBrush", "ScrimBadgeBrush", "ScrimBadgeForegroundBrush", "KeystrokeBadgeBrush",
         "HoverBackgroundBrush", "PressedBackgroundBrush", "CardHoverBrush", "CardHoverBorderBrush"
     ];
 
@@ -31,22 +35,25 @@ internal static class AccessibilityPreferences
         if (!HighContrast) return;
 
         Set(resources, System.Windows.SystemColors.WindowBrush,
-            "WindowBrush", "HistoryHudBrush", "SurfaceBrush", "SurfaceSecondaryBrush",
+            "WindowBrush", "HistoryHudBrush", "ChromeBrush", "SurfaceBrush", "SurfaceSecondaryBrush", "SurfaceSubtleBrush",
             "ControlBackgroundBrush", "ControlBackgroundHoverBrush", "ControlBackgroundPressedBrush",
             "PopupBackgroundBrush", "WindowBackdropBrush", "TitleBarBrush", "ToastBackgroundBrush", "HudBrush", "HudInputBrush", "HudOverlayBrush", "HudBadgeBrush",
             "HudPreviewBrush", "HudHoverBrush", "HudPressedBrush",
-            "Pinned.BackgroundBrush", "Pinned.ToolbarBackgroundBrush", "CardHoverBrush");
+            "Pinned.BackgroundBrush", "Pinned.ToolbarBackgroundBrush", "CardHoverBrush",
+            "DangerSoftBrush", "WarningSoftBrush", "SuccessSoftBrush", "AccentSubtleBrush", "ScrimBadgeBrush", "KeystrokeBadgeBrush");
         Set(resources, System.Windows.SystemColors.WindowTextBrush,
-            "TextBrush", "SecondaryTextBrush", "HudTextBrush", "HudSecondaryTextBrush");
+            "TextBrush", "SecondaryTextBrush", "HudTextBrush", "HudSecondaryTextBrush", "ScrimBadgeForegroundBrush");
         Set(resources, System.Windows.SystemColors.ActiveBorderBrush,
-            "BorderBrush", "ControlBorderBrush", "ControlBorderHoverBrush", "PopupBorderBrush", "HudBorderBrush", "HudDividerBrush", "HudSwatchBorderBrush",
+            "BorderBrush", "DividerBrush", "MenuSeparatorBrush", "ControlBorderBrush", "ControlBorderHoverBrush", "PopupBorderBrush",
+            "HudBorderBrush", "HudDividerBrush", "HudSwatchBorderBrush",
             "Pinned.BorderBrush", "Pinned.ToolbarBorderBrush", "CardHoverBorderBrush");
         Set(resources, System.Windows.SystemColors.HighlightBrush,
-            "AccentBrush", "AccentFillBrush", "AccentPressedBrush", "AccentSoftBrush", "FocusRingBrush",
-            "HudSelectedBrush");
+            "AccentBrush", "AccentFillBrush", "AccentHoverBrush", "AccentPressedBrush", "AccentSoftBrush", "FocusRingBrush",
+            "HudSelectedBrush", "DangerFillBrush", "DangerHoverBrush", "DangerPressedBrush");
         Set(resources, System.Windows.SystemColors.HighlightTextBrush,
             "AccentForegroundBrush", "HudSelectedTextBrush", "AccentSoftForegroundBrush");
-        Set(resources, System.Windows.Media.Brushes.Transparent, "HoverBackgroundBrush", "PressedBackgroundBrush");
+        Set(resources, System.Windows.Media.Brushes.Transparent,
+            "HoverBackgroundBrush", "PressedBackgroundBrush", "InnerHighlightBrush", "ScrimDarkBrush");
     }
 
     private static void Set(ResourceDictionary resources, WpfBrush brush, params string[] keys)

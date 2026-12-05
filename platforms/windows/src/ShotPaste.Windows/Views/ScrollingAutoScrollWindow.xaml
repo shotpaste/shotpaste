@@ -8,13 +8,19 @@
         ShowActivated="False" Focusable="True" Topmost="True"
         AutomationProperties.AutomationId="ScrollingAutoScrollWindow"
         AutomationProperties.Name="{loc:Localized Key='切换自动滚动'}">
-  <Border CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudBrush}"
+  <Border Margin="10" CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource HudBrush}"
           BorderBrush="{DynamicResource HudBorderBrush}" BorderThickness="1">
-    <Button x:Name="ToggleButton" Padding="10,7" Style="{StaticResource HudTextButton}" Click="OnToggle"
+    <Border.Effect>
+      <DropShadowEffect Color="{DynamicResource ShadowColor}" Direction="{DynamicResource Shadow.Direction}"
+                        BlurRadius="{DynamicResource Shadow.Popup.Blur}" ShadowDepth="{DynamicResource Shadow.Popup.Depth}"
+                        Opacity="{DynamicResource Shadow.Popup.Opacity}"/>
+    </Border.Effect>
+    <Button x:Name="ToggleButton" Padding="14,7" Style="{StaticResource HudPillButton}" Click="OnToggle"
+            ToolTip="{loc:Localized Key='切换自动滚动'}"
             AutomationProperties.AutomationId="ScrollingAutoScroll" AutomationProperties.Name="{loc:Localized Key='切换自动滚动'}">
       <StackPanel Orientation="Horizontal">
         <ContentControl x:Name="ToggleIcon" Content="{StaticResource Icon.Resume}"
-                        ContentTemplate="{StaticResource Icon.CompactTemplate}" Margin="0,0,6,0"/>
+                        ContentTemplate="{StaticResource Icon.CompactTemplate}" Margin="0,0,7,0"/>
         <TextBlock x:Name="ToggleLabel" Text="{loc:Localized Key='自动滚动'}" VerticalAlignment="Center"/>
       </StackPanel>
     </Button>

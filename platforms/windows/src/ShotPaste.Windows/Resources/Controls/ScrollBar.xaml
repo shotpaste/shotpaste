@@ -5,8 +5,8 @@
     <Setter Property="Focusable" Value="False" /><Setter Property="Opacity" Value="0" />
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type RepeatButton}"><Border Background="Transparent" /></ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style x:Key="ScrollThumb" TargetType="{x:Type Thumb}">
-    <Setter Property="MinHeight" Value="28" /><Setter Property="MinWidth" Value="28" />
+  <Style x:Key="VerticalScrollThumb" TargetType="{x:Type Thumb}">
+    <Setter Property="MinHeight" Value="28" />
     <Setter Property="Template">
       <Setter.Value><ControlTemplate TargetType="{x:Type Thumb}">
         <Border x:Name="ThumbChrome" Margin="2" Background="{DynamicResource ScrollBarThumbBrush}" CornerRadius="2" />
@@ -17,11 +17,15 @@
       </ControlTemplate></Setter.Value>
     </Setter>
   </Style>
+  <Style x:Key="HorizontalScrollThumb" TargetType="{x:Type Thumb}" BasedOn="{StaticResource VerticalScrollThumb}">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="28" />
+  </Style>
   <ControlTemplate x:Key="VerticalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
     <Grid Width="{DynamicResource ScrollBar.Thickness}" Background="Transparent">
       <primitives:Track x:Name="PART_Track" IsDirectionReversed="True">
         <primitives:Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource ScrollPageButton}" /></primitives:Track.DecreaseRepeatButton>
-        <primitives:Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" /></primitives:Track.Thumb>
+        <primitives:Track.Thumb><Thumb Style="{StaticResource VerticalScrollThumb}" /></primitives:Track.Thumb>
         <primitives:Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource ScrollPageButton}" /></primitives:Track.IncreaseRepeatButton>
       </primitives:Track>
     </Grid>
@@ -30,7 +34,7 @@
     <Grid Height="{DynamicResource ScrollBar.Thickness}" Background="Transparent">
       <primitives:Track x:Name="PART_Track">
         <primitives:Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Style="{StaticResource ScrollPageButton}" /></primitives:Track.DecreaseRepeatButton>
-        <primitives:Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" /></primitives:Track.Thumb>
+        <primitives:Track.Thumb><Thumb Style="{StaticResource HorizontalScrollThumb}" /></primitives:Track.Thumb>
         <primitives:Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Style="{StaticResource ScrollPageButton}" /></primitives:Track.IncreaseRepeatButton>
       </primitives:Track>
     </Grid>

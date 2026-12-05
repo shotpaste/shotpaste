@@ -4,11 +4,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:ShotPaste.Windows.Controls"
         AutomationProperties.AutomationId="HistoryWindow" Title="{loc:Localized Key='ShotPaste · 剪贴板历史', IsWindowTitle=True}" Width="980" Height="680" MinWidth="860" MinHeight="520"
-        WindowStartupLocation="Manual" WindowStyle="None" Closing="OnClosing" KeyDown="OnKeyDown" Deactivated="OnDeactivated">
+        WindowStartupLocation="Manual" WindowStyle="None" Closing="OnClosing" PreviewKeyDown="OnKeyDown" Deactivated="OnDeactivated">
   <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
     <Style x:Key="HistoryToolbarButton" TargetType="Button">
       <Setter Property="MinHeight" Value="{DynamicResource Control.MinHeight}"/>
-      <Setter Property="Padding" Value="9,5"/>
+      <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
@@ -16,57 +17,80 @@
       <Setter Property="FontFamily" Value="{DynamicResource Font.Family}"/>
       <Setter Property="FontSize" Value="{DynamicResource FontSize.Label.Medium}"/>
       <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Md}"
-                    RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
-              <Border.RenderTransform><ScaleTransform x:Name="ButtonScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-              <Grid>
-                <Border x:Name="InteractionOverlay" Background="Transparent" CornerRadius="{DynamicResource Radius.Md}" IsHitTestVisible="False"/>
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="-2" BorderBrush="{DynamicResource FocusRingBrush}"
+                      BorderThickness="2" CornerRadius="{DynamicResource Radius.Md}" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Md}">
                 <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                   RecognizesAccessKey="True"/>
-              </Grid>
-            </Border>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="InteractionOverlay" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="{StaticResource Animation.Fast}"/>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="{StaticResource Animation.Fast}"/>
-                </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource Animation.Fast}"/>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource Animation.Fast}"/>
-                </Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="InteractionOverlay" Property="Background" Value="{DynamicResource PressedBackgroundBrush}"/>
-                <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="{StaticResource Animation.Press}"/>
-                  <DoubleAnimation Storyboard.TargetName="ButtonScale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="{StaticResource Animation.Press}"/>
-                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource PressedBackgroundBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.38"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.38"/>
+                <Setter Property="Cursor" Value="Arrow"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
     <Style x:Key="HistorySegmentButton" TargetType="Button" BasedOn="{StaticResource HistoryToolbarButton}">
-      <Setter Property="MinWidth" Value="58"/>
-      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="MinWidth" Value="62"/>
+      <Setter Property="MinHeight" Value="28"/>
+      <Setter Property="Padding" Value="11,5"/>
       <Setter Property="Margin" Value="1,0"/>
       <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="FocusRing" Margin="-1" BorderBrush="{DynamicResource FocusRingBrush}"
+                      BorderThickness="2" CornerRadius="{DynamicResource Radius.Pill}" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Pill}">
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RecognizesAccessKey="True"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource PressedBackgroundBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusRing" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.38"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="HistoryDangerButton" TargetType="Button" BasedOn="{StaticResource HistoryToolbarButton}">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
           <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
@@ -81,107 +105,175 @@
       <Setter Property="MinHeight" Value="{DynamicResource Control.IconButtonSize}"/>
       <Setter Property="Padding" Value="0"/>
     </Style>
-    <Style x:Key="HistoryHeaderActionButton" TargetType="Button" BasedOn="{StaticResource HistoryDangerButton}">
-      <Setter Property="MinHeight" Value="28"/>
-      <Setter Property="Padding" Value="8,3"/>
-    </Style>
     <Style x:Key="HistoryHeaderIconButton" TargetType="Button" BasedOn="{StaticResource HistoryIconButton}">
       <Setter Property="Width" Value="28"/>
       <Setter Property="Height" Value="28"/>
       <Setter Property="MinHeight" Value="28"/>
     </Style>
-    <Style x:Key="HistoryHeaderToggleButton" TargetType="ToggleButton">
-      <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/>
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
-      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Cursor" Value="Hand"/>
+    <Style x:Key="HistoryCardQuickActionButton" TargetType="Button">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="MinHeight" Value="24"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="{DynamicResource ScrimBadgeBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ScrimBadgeForegroundBrush}"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="ToggleButton">
+          <ControlTemplate TargetType="Button">
             <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Toolbar}">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Pill}" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}"/><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentFillBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="HistoryCardAction" TargetType="Button" BasedOn="{StaticResource HistoryToolbarButton}">
-      <Setter Property="MinHeight" Value="28"/>
-      <Setter Property="Padding" Value="3,3"/>
-      <Setter Property="Margin" Value="1,0"/>
-      <Setter Property="FontSize" Value="{DynamicResource FontSize.Label.Small}"/>
-    </Style>
-    <Style x:Key="HistoryCardDangerAction" TargetType="Button" BasedOn="{StaticResource HistoryCardAction}">
-      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
-          <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-        </Trigger>
-      </Style.Triggers>
+    <Style x:Key="HistoryHeaderToggleButton" TargetType="ToggleButton">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Md}" SnapsToDevicePixels="True">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style TargetType="ListBoxItem">
-      <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,12,12"/>
-      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="0,0,12,12"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="AutomationProperties.Name" Value="{Binding PreviewText}"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
-        <Setter.Value><ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="SelectionChrome" CornerRadius="{DynamicResource Radius.Card}" BorderBrush="Transparent" BorderThickness="2" Padding="2"
-                  RenderTransformOrigin="0.5,0.5">
-            <Border.RenderTransform><ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-            <ContentPresenter/>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource CardHoverBorderBrush}"/>
-              <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.15"/>
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.15"/>
-              </Storyboard></BeginStoryboard></Trigger.EnterActions>
-              <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-              </Storyboard></BeginStoryboard></Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate></Setter.Value>
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="SelectionChrome" CornerRadius="{DynamicResource Radius.Card}" BorderBrush="Transparent" BorderThickness="2" Padding="2"
+                    RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
+              <Border.RenderTransform><ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource CardHoverBorderBrush}"/>
+                <Trigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.008" Duration="{StaticResource Animation.Fast}"/>
+                      <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.008" Duration="{StaticResource Animation.Fast}"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource Animation.Fast}"/>
+                      <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource Animation.Fast}"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
       </Setter>
     </Style>
     <Style x:Key="ReducedMotionHistoryListBoxItem" TargetType="ListBoxItem">
-      <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,12,12"/>
-      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="0,0,12,12"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="AutomationProperties.Name" Value="{Binding PreviewText}"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
-        <Setter.Value><ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="SelectionChrome" CornerRadius="{DynamicResource Radius.Card}" BorderBrush="Transparent" BorderThickness="2" Padding="2">
-            <ContentPresenter/>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource CardHoverBorderBrush}"/></Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate></Setter.Value>
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="SelectionChrome" CornerRadius="{DynamicResource Radius.Card}" BorderBrush="Transparent" BorderThickness="2" Padding="2" SnapsToDevicePixels="True">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectionChrome" Property="BorderBrush" Value="{DynamicResource CardHoverBorderBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
       </Setter>
     </Style>
     <ContextMenu x:Key="HistoryItemContextMenu" x:Shared="False"
                  DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                  Opened="OnHistoryMenuOpened" Closed="OnHistoryMenuClosed">
-      <MenuItem Header="{loc:Localized Key='恢复'}" AutomationProperties.Name="{loc:Localized Key='恢复历史项目'}" Tag="{Binding}" Click="OnRestoreItem"/>
-      <MenuItem Header="{loc:Localized Key='复制'}" AutomationProperties.Name="{loc:Localized Key='复制历史项目'}" Tag="{Binding}" Click="OnCopyItem"/>
-      <MenuItem Header="{loc:Localized Key='打开'}" AutomationProperties.AutomationId="HistoryOpenItem" AutomationProperties.Name="{loc:Localized Key='打开历史项目'}" Tag="{Binding}" Click="OnOpenItem"/>
-      <MenuItem Header="{loc:Localized Key='转写结果'}" Tag="{Binding}" Click="OnTranscriptionResults"><MenuItem.Style><Style TargetType="MenuItem"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Kind}" Value="Recording"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Kind}" Value="Audio"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></MenuItem.Style></MenuItem>
-      <MenuItem Header="{loc:Localized Key='在资源管理器中显示'}" AutomationProperties.AutomationId="HistoryRevealItem" AutomationProperties.Name="{loc:Localized Key='在资源管理器中显示历史项目'}" Tag="{Binding}" Click="OnRevealItem"/>
-      <Separator/>
+      <MenuItem Header="{loc:Localized Key='恢复'}" AutomationProperties.Name="{loc:Localized Key='恢复历史项目'}" Tag="{Binding}" Click="OnRestoreItem">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.RotateCcw}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="{loc:Localized Key='复制'}" AutomationProperties.Name="{loc:Localized Key='复制历史项目'}" Tag="{Binding}" Click="OnCopyItem">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.Copy}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="{loc:Localized Key='打开'}" AutomationProperties.AutomationId="HistoryOpenItem" AutomationProperties.Name="{loc:Localized Key='打开历史项目'}" Tag="{Binding}" Click="OnOpenItem">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.OpenExternal}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="{loc:Localized Key='转写结果'}" Tag="{Binding}" Click="OnTranscriptionResults">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.Transcript}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon>
+        <MenuItem.Style>
+          <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Kind}" Value="Recording"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+              <DataTrigger Binding="{Binding Kind}" Value="Audio"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </MenuItem.Style>
+      </MenuItem>
+      <MenuItem Header="{loc:Localized Key='在资源管理器中显示'}" AutomationProperties.AutomationId="HistoryRevealItem" AutomationProperties.Name="{loc:Localized Key='在资源管理器中显示历史项目'}" Tag="{Binding}" Click="OnRevealItem">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.Folder}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon>
+      </MenuItem>
+      <Separator Style="{StaticResource MenuSeparator}"/>
       <MenuItem Header="{loc:Localized Key='移入回收站…'}" AutomationProperties.AutomationId="HistoryDeleteItem" AutomationProperties.Name="{loc:Localized Key='删除历史项目'}" Tag="{Binding}" Click="OnDeleteItem"
-                Foreground="{DynamicResource DangerBrush}"/>
+                Foreground="{DynamicResource DangerBrush}">
+        <MenuItem.Icon><ContentControl Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.CompactTemplate}" Foreground="{DynamicResource DangerBrush}"/></MenuItem.Icon>
+      </MenuItem>
     </ContextMenu>
     <DataTemplate x:Key="ExpandedHistoryCardTemplate">
       <Border x:Name="Card" Width="214" Height="190" CornerRadius="{DynamicResource Radius.Card}" Background="{DynamicResource SurfaceBrush}"
@@ -189,121 +281,225 @@
               ContextMenu="{StaticResource HistoryItemContextMenu}"
               AutomationProperties.HelpText="{loc:Localized Key='右键或使用更多按钮可恢复、复制、打开、在资源管理器中显示或移入回收站'}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="126"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-          <Grid Background="{DynamicResource SurfaceSecondaryBrush}">
-            <Image Source="{Binding PreviewSource}" Stretch="UniformToFill"/>
-            <TextBlock x:Name="FallbackPreview" Text="{Binding PreviewText}" TextWrapping="Wrap"
-                       TextTrimming="CharacterEllipsis" Margin="15" Foreground="{DynamicResource SecondaryTextBrush}"
-                       MaxHeight="72" VerticalAlignment="Top" Visibility="Collapsed"/>
-          </Grid>
-          <Grid Grid.Row="1" Margin="13,9,13,7">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextBrush}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="126"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <Grid Background="{DynamicResource SurfaceSubtleBrush}">
+            <Image Source="{Binding PreviewSource}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel x:Name="AudioPreview" Visibility="{Binding IsAudio, Converter={StaticResource BoolToVisibility}}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="44" Height="44" CornerRadius="{DynamicResource Radius.Circle}"
+                      Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+                <ContentControl Content="{StaticResource Icon.Waveform}" ContentTemplate="{StaticResource Icon.Template}"
+                                Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
             </StackPanel>
-            <Button Grid.Column="1" Content="{loc:Localized Key='⋯'}" FontSize="18"
-                    Style="{StaticResource HistoryHeaderIconButton}" Tag="{Binding}" Click="OnShowItemMenu"
-                    ContextMenu="{StaticResource HistoryItemContextMenu}" AutomationProperties.AutomationId="HistoryMoreActions"
-                    AutomationProperties.Name="{loc:Localized Key='更多历史操作'}"/>
+            <TextBlock x:Name="FallbackPreview" Text="{Binding PreviewText}" TextWrapping="Wrap"
+                       TextTrimming="CharacterEllipsis" Margin="14" Foreground="{DynamicResource SecondaryTextBrush}"
+                       FontSize="12" LineHeight="17" MaxHeight="86" VerticalAlignment="Top" Visibility="Collapsed"/>
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6,2"
+                    CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource ScrimBadgeBrush}"
+                    Visibility="{Binding HasDuration, Converter={StaticResource BoolToVisibility}}" IsHitTestVisible="False">
+              <TextBlock Text="{Binding DurationBadgeText}" Foreground="{DynamicResource ScrimBadgeForegroundBrush}"
+                         FontFamily="{DynamicResource Font.Mono}" FontSize="10.5" FontWeight="SemiBold"/>
+            </Border>
+            <StackPanel x:Name="QuickHoverActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="7" Visibility="Collapsed">
+              <Button Content="{StaticResource Icon.Copy}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                      Style="{StaticResource HistoryCardQuickActionButton}" Tag="{Binding}" Click="OnCopyItem"
+                      ToolTip="{loc:Localized Key='复制'}" AutomationProperties.Name="{loc:Localized Key='复制历史项目'}"/>
+              <Button Content="{StaticResource Icon.OpenExternal}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                      Style="{StaticResource HistoryCardQuickActionButton}" Tag="{Binding}" Click="OnOpenItem" Margin="4,0,0,0"
+                      ToolTip="{loc:Localized Key='打开'}" AutomationProperties.Name="{loc:Localized Key='打开历史项目'}"/>
+            </StackPanel>
           </Grid>
+          <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="12,8,10,6">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
+                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextBrush}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <Button Grid.Column="1" Content="{StaticResource Icon.Ellipsis}" ContentTemplate="{StaticResource Icon.Template}"
+                      Style="{StaticResource HistoryHeaderIconButton}" Tag="{Binding}" Click="OnShowItemMenu" VerticalAlignment="Center"
+                      ContextMenu="{StaticResource HistoryItemContextMenu}" AutomationProperties.AutomationId="HistoryMoreActions"
+                      AutomationProperties.Name="{loc:Localized Key='更多历史操作'}" ToolTip="{loc:Localized Key='更多历史操作'}"/>
+            </Grid>
+          </Border>
         </Grid>
       </Border>
       <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding PreviewSource}" Value="{x:Null}"><Setter TargetName="FallbackPreview" Property="Visibility" Value="Visible"/></DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding PreviewSource}" Value="{x:Null}"/>
+            <Condition Binding="{Binding IsAudio}" Value="False"/>
+          </MultiDataTrigger.Conditions>
+          <Setter TargetName="FallbackPreview" Property="Visibility" Value="Visible"/>
+        </MultiDataTrigger>
+        <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+          <Setter TargetName="QuickHoverActions" Property="Visibility" Value="Visible"/>
+        </Trigger>
       </DataTemplate.Triggers>
     </DataTemplate>
   </Window.Resources>
-  <Grid Background="{DynamicResource WindowBackdropBrush}">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <controls:WindowTitleBar x:Name="TitleBar"/>
-  <Grid x:Name="RootBackground" Grid.Row="1" Background="{DynamicResource WindowBrush}">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <Grid x:Name="TopBar" Margin="20,18,20,12">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Border x:Name="KindFilterGroup" HorizontalAlignment="Left" Padding="3" CornerRadius="{DynamicResource Radius.Lg}"
-              Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
-        <StackPanel Orientation="Horizontal">
-          <Button x:Name="ScreenshotFilter" Tag="Screenshot" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.AutomationId="ScreenshotHistoryFilter" AutomationProperties.Name="{loc:Localized Key='屏幕截图'}"><TextBlock Text="{loc:Localized Key='屏幕截图'}"/></Button>
-          <Button Tag="ScrollingScreenshot" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.Name="{loc:Localized Key='滚动截屏'}"><TextBlock Text="{loc:Localized Key='滚动截屏'}"/></Button>
-          <Button Tag="Recording" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.Name="{loc:Localized Key='视频与音频'}"><TextBlock Text="{loc:Localized Key='视频与音频'}"/></Button>
-          <Button x:Name="ClipboardFilter" Tag="Clipboard" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.AutomationId="ClipboardHistoryFilter" AutomationProperties.Name="{loc:Localized Key='剪贴板历史'}"><TextBlock Text="{loc:Localized Key='剪贴板历史'}"/></Button>
-        </StackPanel>
-      </Border>
-      <Border x:Name="SearchContainer" Grid.Column="1" MaxWidth="238" Height="34" Margin="12,0" HorizontalAlignment="Stretch" CornerRadius="{DynamicResource Radius.Card}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="11,0">
-        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <ContentControl Content="{StaticResource Icon.Search}" ContentTemplate="{StaticResource Icon.Template}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-          <Grid Grid.Column="1">
-            <TextBlock x:Name="SearchPlaceholder" Text="{loc:Localized Key='搜索捕获内容'}" TextTrimming="CharacterEllipsis" ToolTip="{loc:Localized Key='搜索捕获内容'}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" IsHitTestVisible="False"/>
-            <TextBox x:Name="SearchBox" AutomationProperties.AutomationId="HistorySearch" AutomationProperties.Name="{loc:Localized Key='搜索捕获内容'}" ToolTip="{loc:Localized Key='按文件名或文本搜索'}" BorderThickness="0" Background="Transparent" Padding="0" MinHeight="0" Height="24" TextChanged="OnSearchTextChanged" VerticalContentAlignment="Center"/>
-          </Grid>
-          <Button x:Name="ClearSearchButton" AutomationProperties.AutomationId="HistoryClearSearch" Grid.Column="2" Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.Template}" Style="{StaticResource HistoryIconButton}" Width="24" Height="24" MinHeight="24" AutomationProperties.Name="{loc:Localized Key='清除搜索'}" Visibility="Collapsed" Click="OnClearSearch"/>
-        </Grid>
-      </Border>
-      <Border x:Name="SelectionActions" Grid.Column="1" HorizontalAlignment="Right" Visibility="Collapsed" CornerRadius="{DynamicResource Radius.Card}"
-              Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10,5" Margin="12,0">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock x:Name="SelectionSummary" AutomationProperties.AutomationId="HistorySelectionSummary" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,10,0"/>
-          <Button AutomationProperties.AutomationId="HistoryCopySelection" Style="{StaticResource HistoryToolbarButton}" AutomationProperties.Name="{loc:Localized Key='复制所选'}" Margin="0,0,3,0" Click="OnCopySelection">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Content="{StaticResource Icon.Copy}" ContentTemplate="{StaticResource Icon.Template}"/>
-              <TextBlock Text="{loc:Localized Key='复制'}" Margin="5,0,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button AutomationProperties.AutomationId="HistoryClearSelection" Style="{StaticResource HistoryToolbarButton}" AutomationProperties.Name="{loc:Localized Key='清除选择'}" Margin="0,0,3,0" Click="OnClearSelection">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.Template}"/>
-              <TextBlock Text="{loc:Localized Key='清除选择'}" Margin="5,0,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button AutomationProperties.AutomationId="HistoryDeleteSelection" Style="{StaticResource HistoryDangerButton}" AutomationProperties.Name="{loc:Localized Key='删除所选'}" Click="OnDeleteSelection">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.Template}"/>
-              <TextBlock Text="{loc:Localized Key='删除'}" Margin="5,0,0,0"/>
-            </StackPanel>
-          </Button>
-        </StackPanel>
-      </Border>
-      <Border x:Name="HeaderUtilities" Grid.Column="2" Height="34" Padding="2"
-              CornerRadius="{DynamicResource Radius.Lg}" Background="{DynamicResource SurfaceBrush}"
-              BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
-        <StackPanel Orientation="Horizontal">
-          <ComboBox x:Name="TimeFilter" AutomationProperties.AutomationId="HistoryTimeFilter" Width="104" SelectedIndex="0" SelectionChanged="OnFilterChanged" Padding="8,4" Margin="0,0,3,0">
-            <ComboBoxItem Content="{loc:Localized Key='不限时间'}" Tag="All"/><ComboBoxItem Content="{loc:Localized Key='24 小时'}" Tag="1"/><ComboBoxItem Content="{loc:Localized Key='7 天'}" Tag="7"/><ComboBoxItem Content="{loc:Localized Key='30 天'}" Tag="30"/>
-          </ComboBox>
-          <Button Style="{StaticResource HistoryHeaderIconButton}" Content="{StaticResource Icon.History}" ContentTemplate="{StaticResource Icon.Template}" ToolTip="{loc:Localized Key='转写结果'}" AutomationProperties.Name="{loc:Localized Key='转写结果'}" Click="OnTranscriptionResults"/>
-          <ToggleButton x:Name="KeepOpenCheckBox" Content="{StaticResource Icon.Pin}" ContentTemplate="{StaticResource Icon.Template}"
-                        IsChecked="{Binding HistoryKeepOpen}" Style="{StaticResource HistoryHeaderToggleButton}" Margin="3,0"
-                        ToolTip="{loc:Localized Key='保持打开'}" Checked="OnKeepOpenChanged" Unchecked="OnKeepOpenChanged"
-                        AutomationProperties.Name="{loc:Localized Key='保持历史窗口打开'}"/>
-          <Button Style="{StaticResource HistoryHeaderIconButton}" AutomationProperties.Name="{loc:Localized Key='清空全部历史'}"
-                  AutomationProperties.AutomationId="HistoryClearAll" Foreground="{DynamicResource DangerBrush}"
-                  Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.Template}"
-                  ToolTip="{loc:Localized Key='清空全部历史（关联文件移入回收站）'}" Click="OnClearHistory"/>
-        </StackPanel>
-      </Border>
-    </Grid>
 
-    <Grid x:Name="HistoryContent" Grid.Row="1" Margin="20,0,8,14">
-      <ListBox x:Name="HistoryItems" AutomationProperties.AutomationId="ExpandedHistoryGrid" SelectionMode="Extended"
-               Background="Transparent" BorderThickness="0" ItemTemplate="{StaticResource ExpandedHistoryCardTemplate}"
-               ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
-               VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnItemDoubleClick">
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate><controls:VirtualizingWrapPanel ItemWidth="228" ItemHeight="208"/></ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-      </ListBox>
-      <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
-        <Border Width="64" Height="64" CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource SurfaceSecondaryBrush}">
-          <ContentControl Content="{StaticResource Icon.Empty}" ContentTemplate="{StaticResource Icon.Template}" Width="28" Height="28"
-                          HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
+  <Grid Background="{DynamicResource WindowBackdropBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <controls:WindowTitleBar x:Name="TitleBar"/>
+    <Grid x:Name="RootBackground" Grid.Row="1" Background="{DynamicResource WindowBrush}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <Grid x:Name="TopBar" Margin="20,14,20,12">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Border x:Name="KindFilterGroup" HorizontalAlignment="Left" Padding="3" CornerRadius="{DynamicResource Radius.Pill}"
+                Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="ScreenshotFilter" Tag="Screenshot" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.AutomationId="ScreenshotHistoryFilter" AutomationProperties.Name="{loc:Localized Key='屏幕截图'}"><TextBlock Text="{loc:Localized Key='屏幕截图'}"/></Button>
+            <Button Tag="ScrollingScreenshot" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.Name="{loc:Localized Key='滚动截屏'}"><TextBlock Text="{loc:Localized Key='滚动截屏'}"/></Button>
+            <Button Tag="Recording" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.Name="{loc:Localized Key='视频与音频'}"><TextBlock Text="{loc:Localized Key='视频与音频'}"/></Button>
+            <Button x:Name="ClipboardFilter" Tag="Clipboard" Style="{StaticResource HistorySegmentButton}" Click="OnKindPill" AutomationProperties.AutomationId="ClipboardHistoryFilter" AutomationProperties.Name="{loc:Localized Key='剪贴板历史'}"><TextBlock Text="{loc:Localized Key='剪贴板历史'}"/></Button>
+          </StackPanel>
         </Border>
-        <TextBlock Text="{loc:Localized Key='还没有符合条件的记录'}" Foreground="{DynamicResource TextBrush}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-        <TextBlock Text="{loc:Localized Key='完成截图、录屏或复制内容后会显示在这里'}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,5,0,0"/>
-      </StackPanel>
+        <Border x:Name="SearchContainer" Grid.Column="1" MaxWidth="252" Height="34" Margin="12,0" HorizontalAlignment="Stretch"
+                CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource ControlBackgroundBrush}"
+                BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="12,0">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                  <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ContentControl x:Name="SearchIcon" Content="{StaticResource Icon.Search}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                            Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Grid Grid.Column="1">
+              <TextBlock x:Name="SearchPlaceholder" Text="{loc:Localized Key='搜索捕获内容'}" TextTrimming="CharacterEllipsis"
+                         ToolTip="{loc:Localized Key='搜索捕获内容'}" Foreground="{DynamicResource SecondaryTextBrush}"
+                         VerticalAlignment="Center" IsHitTestVisible="False"/>
+              <TextBox x:Name="SearchBox" Style="{StaticResource BorderlessSearchTextBox}"
+                       AutomationProperties.AutomationId="HistorySearch" AutomationProperties.Name="{loc:Localized Key='搜索捕获内容'}"
+                       ToolTip="{loc:Localized Key='按文件名或文本搜索'}" Height="26" TextChanged="OnSearchTextChanged"
+                       GotKeyboardFocus="OnSearchFocusChanged" LostKeyboardFocus="OnSearchFocusChanged"/>
+            </Grid>
+            <Button x:Name="ClearSearchButton" AutomationProperties.AutomationId="HistoryClearSearch" Grid.Column="2"
+                    Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.CompactTemplate}"
+                    Style="{StaticResource HistoryIconButton}" Width="22" Height="22" MinHeight="22"
+                    AutomationProperties.Name="{loc:Localized Key='清除搜索'}" ToolTip="{loc:Localized Key='清除搜索'}"
+                    Visibility="Collapsed" Click="OnClearSearch"/>
+          </Grid>
+        </Border>
+        <Border x:Name="SelectionActions" Grid.Column="1" HorizontalAlignment="Right" Visibility="Collapsed"
+                CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10,3" Margin="12,0">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border CornerRadius="{DynamicResource Radius.FocusRing}" Background="{DynamicResource AccentSoftBrush}" Padding="8,2" Margin="0,0,8,0">
+              <TextBlock x:Name="SelectionSummary" AutomationProperties.AutomationId="HistorySelectionSummary"
+                         Foreground="{DynamicResource AccentSoftForegroundBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </Border>
+            <Button AutomationProperties.AutomationId="HistoryCopySelection" Style="{StaticResource HistoryToolbarButton}" MinHeight="28" Padding="8,4"
+                    AutomationProperties.Name="{loc:Localized Key='复制所选'}" Margin="0,0,3,0" Click="OnCopySelection">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Content="{StaticResource Icon.Copy}" ContentTemplate="{StaticResource Icon.CompactTemplate}"/>
+                <TextBlock Text="{loc:Localized Key='复制'}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button AutomationProperties.AutomationId="HistoryClearSelection" Style="{StaticResource HistoryToolbarButton}" MinHeight="28" Padding="8,4"
+                    AutomationProperties.Name="{loc:Localized Key='清除选择'}" Margin="0,0,3,0" Click="OnClearSelection">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Content="{StaticResource Icon.Close}" ContentTemplate="{StaticResource Icon.CompactTemplate}"/>
+                <TextBlock Text="{loc:Localized Key='清除选择'}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button AutomationProperties.AutomationId="HistoryDeleteSelection" Style="{StaticResource HistoryDangerButton}" MinHeight="28" Padding="8,4"
+                    AutomationProperties.Name="{loc:Localized Key='删除所选'}" Click="OnDeleteSelection">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.CompactTemplate}"/>
+                <TextBlock Text="{loc:Localized Key='删除'}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border x:Name="HeaderUtilities" Grid.Column="2" Height="34" Padding="3,2"
+                CornerRadius="{DynamicResource Radius.Pill}" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <ComboBox x:Name="TimeFilter" AutomationProperties.AutomationId="HistoryTimeFilter" Width="106" MinHeight="26" Height="28"
+                      SelectedIndex="0" SelectionChanged="OnFilterChanged" Padding="8,3" Margin="0,0,4,0">
+              <ComboBoxItem Content="{loc:Localized Key='不限时间'}" Tag="All"/>
+              <ComboBoxItem Content="{loc:Localized Key='24 小时'}" Tag="1"/>
+              <ComboBoxItem Content="{loc:Localized Key='7 天'}" Tag="7"/>
+              <ComboBoxItem Content="{loc:Localized Key='30 天'}" Tag="30"/>
+            </ComboBox>
+            <Button Style="{StaticResource HistoryHeaderIconButton}" Content="{StaticResource Icon.Transcript}" ContentTemplate="{StaticResource Icon.Template}"
+                    ToolTip="{loc:Localized Key='转写结果'}" AutomationProperties.Name="{loc:Localized Key='转写结果'}" Click="OnTranscriptionResults"/>
+            <ToggleButton x:Name="KeepOpenCheckBox" Content="{StaticResource Icon.Pin}" ContentTemplate="{StaticResource Icon.Template}"
+                          IsChecked="{Binding HistoryKeepOpen}" Style="{StaticResource HistoryHeaderToggleButton}" Margin="3,0"
+                          ToolTip="{loc:Localized Key='保持打开'}" Checked="OnKeepOpenChanged" Unchecked="OnKeepOpenChanged"
+                          AutomationProperties.Name="{loc:Localized Key='保持历史窗口打开'}"/>
+            <Button x:Name="ClearHistoryButton" Style="{StaticResource HistoryHeaderIconButton}" AutomationProperties.Name="{loc:Localized Key='清空全部历史'}"
+                    AutomationProperties.AutomationId="HistoryClearAll" Foreground="{DynamicResource DangerBrush}"
+                    Content="{StaticResource Icon.Delete}" ContentTemplate="{StaticResource Icon.Template}"
+                    ToolTip="{loc:Localized Key='清空全部历史（关联文件移入回收站）'}" Click="OnClearHistory"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid x:Name="HistoryContent" Grid.Row="1" Margin="20,0,8,14">
+        <ListBox x:Name="HistoryItems" AutomationProperties.AutomationId="ExpandedHistoryGrid" SelectionMode="Extended"
+                 Background="Transparent" BorderThickness="0" ItemTemplate="{StaticResource ExpandedHistoryCardTemplate}"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnItemDoubleClick">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><controls:VirtualizingWrapPanel ItemWidth="228" ItemHeight="208"/></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+        </ListBox>
+        <Border x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Card}" Padding="32,26" MaxWidth="400">
+          <StackPanel HorizontalAlignment="Center">
+            <Border Width="58" Height="58" CornerRadius="{DynamicResource Radius.Circle}" Background="{DynamicResource SurfaceSubtleBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" HorizontalAlignment="Center">
+              <ContentControl Content="{StaticResource Icon.Empty}" ContentTemplate="{StaticResource Icon.Template}" Width="24" Height="24"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
+            </Border>
+            <TextBlock Text="{loc:Localized Key='还没有符合条件的记录'}" Foreground="{DynamicResource TextBrush}" FontSize="15" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,0"/>
+            <TextBlock Text="{loc:Localized Key='完成截图、录屏或复制内容后会显示在这里'}" Foreground="{DynamicResource SecondaryTextBrush}"
+                       FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            <Button x:Name="EmptyClearSearchButton" Content="{loc:Localized Key='清除搜索'}" Style="{StaticResource PillButton}"
+                    HorizontalAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed" Click="OnClearSearch"/>
+          </StackPanel>
+        </Border>
+      </Grid>
     </Grid>
-  </Grid>
   </Grid>
 </Window>

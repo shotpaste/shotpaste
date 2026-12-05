@@ -312,23 +312,20 @@ public partial class InlineAnnotateWindow : Window
         OverlayCanvas.Height = ActualHeight;
         InstructionBadge.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(InstructionBadge, Math.Max(16, (ActualWidth - InstructionBadge.DesiredSize.Width) / 2));
-        Canvas.SetTop(InstructionBadge, 24);
+        Canvas.SetTop(InstructionBadge, 80);
         UpdateDimLayer(null);
         _oneShotControlsInitializing = true;
-        Canvas.SetTop(InstructionBadge, 80);
         ApplyOneShotGuideVisibility();
         OneShotVideo.IsChecked = _oneShotRecordingOptions.OutputMode != RecordingOutputMode.Gif;
         OneShotGif.IsChecked = _oneShotRecordingOptions.OutputMode == RecordingOutputMode.Gif;
         OneShotRecordingCursor.IsChecked = _oneShotRecordingOptions.IncludeCursor;
         OneShotSystemAudio.IsChecked = _oneShotRecordingOptions.SystemAudio;
         OneShotMicrophone.IsChecked = _oneShotRecordingOptions.Microphone;
-        OneShotTranscription.IsEnabled = _oneShotRecordingOptions.CloudAvailable;
-        OneShotUseAI.IsEnabled = _oneShotRecordingOptions.CloudAvailable;
         OneShotTranscription.IsChecked = _oneShotRecordingOptions.TranscriptionEnabled && _oneShotRecordingOptions.CloudAvailable;
         OneShotUseAI.IsChecked = _oneShotRecordingOptions.UseAI;
         OneShotLanguage.ItemsSource = VolcengineTranscriptionProtocol.Languages;
         OneShotLanguage.SelectedItem = VolcengineTranscriptionProtocol.NormalizeLanguage(_oneShotRecordingOptions.Language);
-        OneShotCloudHint.Visibility = _oneShotRecordingOptions.CloudAvailable ? Visibility.Collapsed : Visibility.Visible;
+        SyncOneShotRecordingOptionStates();
         _oneShotControlsInitializing = false;
         UpdateOneShotModeControls();
         SelectTool("Selection", commitOneShot: false);
@@ -615,18 +612,30 @@ public partial class InlineAnnotateWindow : Window
         Canvas.SetTop(Toolbar, toolbarTop);
         if (propertiesVisible)
         {
-            Canvas.SetLeft(PropertiesBar, Math.Clamp(center - propertiesWidth / 2, 16, Math.Max(16, ActualWidth - propertiesWidth - 16)));
-            Canvas.SetTop(PropertiesBar, toolbarTop + Toolbar.Height + 6);
+            PositionPropertiesBarRelativeToToolbar(toolbarLeft, toolbarTop, toolbarWidth, propertiesWidth);
         }
 
         PositionOneShotModePanel();
+    }
+
+    private void PositionPropertiesBarRelativeToToolbar(double toolbarLeft, double toolbarTop, double toolbarWidth, double propertiesWidth)
+    {
+        var anchorCenter = toolbarLeft + toolbarWidth / 2;
+        var propertiesLeft = Math.Clamp(anchorCenter - propertiesWidth / 2, 16, Math.Max(16, ActualWidth - propertiesWidth - 16));
+        var belowTop = toolbarTop + Toolbar.Height + 6;
+        var aboveTop = toolbarTop - PropertiesBar.Height - 6;
+        var propertiesTop = belowTop + PropertiesBar.Height <= ActualHeight - 12 || aboveTop < 12
+            ? Math.Clamp(belowTop, 12, Math.Max(12, ActualHeight - PropertiesBar.Height - 12))
+            : aboveTop;
+        Canvas.SetLeft(PropertiesBar, propertiesLeft);
+        Canvas.SetTop(PropertiesBar, propertiesTop);
     }
 
     private void PositionOneShotSwitcher()
     {
         if (OneShotSwitcher.Visibility != Visibility.Visible) return;
         OneShotSwitcher.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var width = Math.Min(520, Math.Max(320, ActualWidth - 24));
+        var width = Math.Min(560, Math.Max(340, ActualWidth - 24));
         OneShotSwitcher.Width = width;
         var currentLeft = Canvas.GetLeft(OneShotSwitcher);
         if (double.IsNaN(currentLeft)) currentLeft = (ActualWidth - width) / 2;
@@ -678,11 +687,14 @@ public partial class InlineAnnotateWindow : Window
         {
             var selected = string.Equals(button.Tag?.ToString(), _oneShotMode.ToString(), StringComparison.Ordinal);
             if (selected) button.SetResourceReference(WpfButton.BackgroundProperty, "HudSelectedBrush");
-            else button.Background = Brushes.Transparent;
+            else button.ClearValue(WpfButton.BackgroundProperty);
             button.SetResourceReference(WpfButton.ForegroundProperty, selected ? "HudSelectedTextBrush" : "HudTextBrush");
-            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium;
             button.IsEnabled = !_oneShotCommitted || selected;
             button.Opacity = button.IsEnabled ? 1 : 0.42;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(
+                button,
+                selected ? LocalizationService.TranslatePhrase("已选择") : string.Empty);
             button.ToolTip = LocalizationService.TranslatePhrase(button.IsEnabled
                 ? OneShotModeTitle(button.Tag?.ToString())
                 : "已开始使用当前模式，无法再切换。");
@@ -816,9 +828,11 @@ public partial class InlineAnnotateWindow : Window
 
     private void OnOneShotToggleScrollingHelp(object sender, RoutedEventArgs e)
     {
-        OneShotScrollingHelpText.Visibility = OneShotScrollingHelpText.Visibility == Visibility.Visible
+        var nextVisibility = OneShotScrollingHelpText.Visibility == Visibility.Visible
             ? Visibility.Collapsed
             : Visibility.Visible;
+        OneShotScrollingHelpText.Visibility = nextVisibility;
+        OneShotScrollingHelpBanner.Visibility = nextVisibility;
         PositionOneShotModePanel();
     }
 
@@ -834,7 +848,21 @@ public partial class InlineAnnotateWindow : Window
     {
         if (_oneShotControlsInitializing || !IsLoaded || _oneShotMode != OneShotMode.Recording) return;
         CommitOneShotMode();
+        SyncOneShotRecordingOptionStates();
         _oneShotRecordingOptions = ReadOneShotRecordingOptions();
+    }
+
+    private void SyncOneShotRecordingOptionStates()
+    {
+        var isGif = OneShotGif.IsChecked == true;
+        var hasAudio = OneShotSystemAudio.IsChecked == true || OneShotMicrophone.IsChecked == true;
+        var canTranscribe = _oneShotRecordingOptions.CloudAvailable && !isGif && hasAudio;
+        OneShotTranscription.IsEnabled = canTranscribe;
+        if (!canTranscribe && OneShotTranscription.IsChecked == true) OneShotTranscription.IsChecked = false;
+        var transcriptionActive = canTranscribe && OneShotTranscription.IsChecked == true;
+        OneShotUseAI.IsEnabled = transcriptionActive;
+        OneShotLanguage.IsEnabled = transcriptionActive;
+        OneShotCloudHint.Visibility = _oneShotRecordingOptions.CloudAvailable ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private OneShotRecordingOptions ReadOneShotRecordingOptions() => new(
@@ -1038,6 +1066,11 @@ public partial class InlineAnnotateWindow : Window
         top = Math.Clamp(top, 12, Math.Max(12, ActualHeight - Toolbar.ActualHeight - 12));
         Canvas.SetLeft(Toolbar, left);
         Canvas.SetTop(Toolbar, top);
+        if (PropertiesBar.Visibility == Visibility.Visible)
+        {
+            var propertiesWidth = PropertiesBar.ActualWidth > 0 ? PropertiesBar.ActualWidth : PropertiesBar.Width;
+            PositionPropertiesBarRelativeToToolbar(left, top, Toolbar.ActualWidth, propertiesWidth);
+        }
     }
 
     private void OnToolbarMoveMouseUp(object sender, MouseButtonEventArgs e)
@@ -1146,6 +1179,7 @@ public partial class InlineAnnotateWindow : Window
         var r = bytes.Length > 2 ? bytes[2] : b;
         _magnifierHex = $"#{r:X2}{g:X2}{b:X2}";
         _magnifierRgb = $"RGB({r}, {g}, {b})";
+        MagnifierColorSwatch.Background = new SolidColorBrush(WpfColor.FromRgb(r, g, b));
         MagnifierCoordinateText.Text = $"X {x + _physicalBounds.Left}  Y {y + _physicalBounds.Top}";
         MagnifierColorText.Text = _hexMagnifier ? $"HEX: {_magnifierHex}" : $"RGB: {_magnifierRgb}";
 
@@ -1222,8 +1256,11 @@ public partial class InlineAnnotateWindow : Window
         {
             var selected = button.Tag?.ToString() == tool;
             if (selected) button.SetResourceReference(WpfButton.BackgroundProperty, "HudSelectedBrush");
-            else button.Background = Brushes.Transparent;
+            else button.ClearValue(WpfButton.BackgroundProperty);
             button.SetResourceReference(WpfButton.ForegroundProperty, selected ? "HudSelectedTextBrush" : "HudTextBrush");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(
+                button,
+                selected ? LocalizationService.TranslatePhrase("已选择") : string.Empty);
         }
         ContextPillText.Text = _toolNames.GetValueOrDefault(tool, tool);
         UpdateCanvasInteractionVisuals();
@@ -1920,11 +1957,11 @@ public partial class InlineAnnotateWindow : Window
             if (!colorSwatch)
             {
                 if (selected) button.SetResourceReference(WpfButton.BackgroundProperty, "HudSelectedBrush");
-                else button.Background = Brushes.Transparent;
+                else button.ClearValue(WpfButton.BackgroundProperty);
             }
-            button.SetResourceReference(WpfButton.ForegroundProperty, selected && !colorSwatch ? "HudSelectedTextBrush" : "HudSecondaryTextBrush");
+            button.SetResourceReference(WpfButton.ForegroundProperty, selected && !colorSwatch ? "HudSelectedTextBrush" : "HudTextBrush");
             System.Windows.Automation.AutomationProperties.SetItemStatus(button, selected ? LocalizationService.TranslatePhrase("已选择") : string.Empty);
-            button.Opacity = selected ? 1 : 0.88;
+            button.Opacity = 1;
         }
     }
 
@@ -2545,7 +2582,9 @@ public partial class InlineAnnotateWindow : Window
     {
         var scaleX = AnnotationCanvas.Width > 0 ? SelectionHost.Width / AnnotationCanvas.Width : 1;
         var scaleY = AnnotationCanvas.Height > 0 ? SelectionHost.Height / AnnotationCanvas.Height : 1;
-        return new WpfPoint(annotationPoint.X * scaleX, annotationPoint.Y * scaleY);
+        return new WpfPoint(
+            annotationPoint.X * scaleX * _canvasZoom + EditorPanTransform.X,
+            annotationPoint.Y * scaleY * _canvasZoom + EditorPanTransform.Y);
     }
 
     private static WpfPoint TransformElementPoint(UIElement element, WpfPoint localPoint)
@@ -2921,7 +2960,7 @@ public partial class InlineAnnotateWindow : Window
 
     private void ShowStatus(string message)
     {
-        InlineStatusText.Text = message;
+        InlineStatusText.Text = LocalizationService.TranslatePhrase(message);
         StatusBadge.Visibility = Visibility.Visible;
         StatusBadge.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var left = _selectionRect.IsEmpty

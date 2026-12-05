@@ -6,10 +6,12 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="{DynamicResource Control.BorderThickness}" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="{DynamicResource ComboBox.ItemPadding}" />
+    <Setter Property="Margin" Value="0,1" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ComboBoxItem}">
@@ -20,9 +22,28 @@
                   CornerRadius="{DynamicResource Radius.Sm}"
                   Padding="{TemplateBinding Padding}"
                   SnapsToDevicePixels="True">
-            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="Center"
-                              RecognizesAccessKey="True" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center"
+                                RecognizesAccessKey="True" />
+              <Path x:Name="SelectedCheck"
+                    Grid.Column="1"
+                    Width="11"
+                    Height="8"
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Center"
+                    Data="M 1,4 L 4,7 L 10,1"
+                    Stroke="{DynamicResource AccentSoftForegroundBrush}"
+                    StrokeThickness="1.7"
+                    StrokeStartLineCap="Round"
+                    StrokeEndLineCap="Round"
+                    StrokeLineJoin="Round"
+                    Visibility="Collapsed" />
+            </Grid>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
@@ -30,9 +51,17 @@
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-              <Setter TargetName="ItemChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
               <Setter Property="Foreground" Value="{DynamicResource AccentSoftForegroundBrush}" />
+              <Setter Property="FontWeight" Value="{DynamicResource FontWeight.SectionHeader}" />
+              <Setter TargetName="SelectedCheck" Property="Visibility" Value="Visible" />
             </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsSelected" Value="True" />
+                <Condition Property="IsHighlighted" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            </MultiTrigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.42" />
             </Trigger>
@@ -68,7 +97,7 @@
                     Background="Transparent"
                     BorderBrush="{DynamicResource FocusRingBrush}"
                     BorderThickness="2"
-                    CornerRadius="{DynamicResource Radius.Lg}"
+                    CornerRadius="{DynamicResource Radius.FocusRing}"
                     IsHitTestVisible="False"
                     Opacity="0" />
             <Border x:Name="Chrome"
@@ -79,7 +108,7 @@
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="32" />
+                  <ColumnDefinition Width="30" />
                 </Grid.ColumnDefinitions>
                 <ContentPresenter x:Name="ContentSite"
                                   Margin="{TemplateBinding Padding}"
@@ -112,7 +141,7 @@
                               ClickMode="Press"
                               Cursor="{TemplateBinding Cursor}"
                               Focusable="False"
-                              Foreground="{TemplateBinding Foreground}"
+                              Foreground="{DynamicResource SecondaryTextBrush}"
                               IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                   <ToggleButton.Template>
                     <ControlTemplate TargetType="{x:Type ToggleButton}">
@@ -120,16 +149,24 @@
                         <Path x:Name="Chevron"
                               Width="10"
                               Height="6"
-                              Margin="0,0,11,0"
+                              Margin="0,0,10,0"
                               HorizontalAlignment="Right"
                               VerticalAlignment="Center"
+                              RenderTransformOrigin="0.5,0.5"
                               Data="M 1,1 L 5,5 L 9,1"
                               Stroke="{TemplateBinding Foreground}"
-                              StrokeThickness="1.5"
+                              StrokeThickness="1.6"
                               StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" />
                       </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="Chevron" Property="RenderTransform">
+                            <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
+                          </Setter>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
                     </ControlTemplate>
                   </ToggleButton.Template>
                 </ToggleButton>
@@ -172,7 +209,7 @@
               <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlBorderHoverBrush}" />
             </Trigger>
             <Trigger Property="IsDropDownOpen" Value="True">
-              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlBackgroundPressedBrush}" />
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
               <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">

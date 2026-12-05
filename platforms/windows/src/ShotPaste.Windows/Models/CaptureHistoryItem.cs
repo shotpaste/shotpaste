@@ -86,6 +86,23 @@ public sealed class CaptureHistoryItem : INotifyPropertyChanged
     public bool HasStoredFullText => !string.IsNullOrWhiteSpace(TextStoragePath);
 
     [JsonIgnore]
+    public bool HasDuration => Duration.HasValue;
+
+    [JsonIgnore]
+    public string DurationBadgeText => Duration is { } duration
+        ? duration.ToString(duration.TotalHours >= 1 ? @"hh\:mm\:ss" : @"mm\:ss")
+        : string.Empty;
+
+    [JsonIgnore]
+    public bool IsAudio => Kind == CaptureKind.Audio;
+
+    [JsonIgnore]
+    public bool IsVideo => Kind is CaptureKind.Recording or CaptureKind.ClipboardVideo;
+
+    [JsonIgnore]
+    public bool IsGif => Kind is CaptureKind.Gif or CaptureKind.ClipboardGif;
+
+    [JsonIgnore]
     public BitmapImage? PreviewSource
     {
         get

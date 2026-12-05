@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using ShotPaste.Windows.Models;
 using ShotPaste.Windows.Services;
 
@@ -9,6 +10,7 @@ public partial class ClipboardTextViewerWindow : Window
 {
     private readonly CaptureHistoryItem _item;
     private string? _loadedText;
+    private bool _wordWrap;
 
     public ClipboardTextViewerWindow(CaptureHistoryItem item)
     {
@@ -26,6 +28,7 @@ public partial class ClipboardTextViewerWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        WindowAppearanceService.ConstrainToWorkingArea(this);
         var result = await _item.LoadFullTextAsync();
         _loadedText = result.Text ?? _item.Text;
         FullText.Text = _loadedText ?? string.Empty;
@@ -33,6 +36,30 @@ public partial class ClipboardTextViewerWindow : Window
         StatusText.Text = result.Error ?? (result.IsLimited
             ? LocalizationService.TranslatePhrase("已显示受控预览")
             : LocalizationService.TranslatePhrase("完整文本已加载；关闭窗口后不会常驻内存。"));
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
+            return;
+        }
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift) &&
+            e.Key == Key.C && CopyButton.IsEnabled)
+        {
+            OnCopy(sender, e);
+            e.Handled = true;
+        }
+    }
+
+    private void OnToggleWrap(object sender, RoutedEventArgs e)
+    {
+        _wordWrap = !_wordWrap;
+        FullText.TextWrapping = _wordWrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        FullText.HorizontalScrollBarVisibility = _wordWrap ? System.Windows.Controls.ScrollBarVisibility.Disabled : System.Windows.Controls.ScrollBarVisibility.Auto;
+        WrapToggleButton.Tag = _wordWrap ? "Selected" : null;
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)

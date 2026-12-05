@@ -4,37 +4,67 @@
   <Style x:Key="SliderThumb" TargetType="{x:Type Thumb}">
     <Setter Property="Width" Value="{DynamicResource Slider.ThumbSize}" />
     <Setter Property="Height" Value="{DynamicResource Slider.ThumbSize}" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type Thumb}">
-          <Grid>
-            <Ellipse x:Name="FocusRing" Margin="-2" Fill="Transparent" Stroke="{DynamicResource FocusRingBrush}" StrokeThickness="2" Opacity="0" />
-            <Ellipse x:Name="Knob" Fill="{DynamicResource AccentBrush}" Stroke="{DynamicResource AccentForegroundBrush}" StrokeThickness="2" />
+          <Grid SnapsToDevicePixels="True">
+            <Ellipse x:Name="FocusRing" Margin="-3" Fill="Transparent"
+                     Stroke="{DynamicResource FocusRingBrush}" StrokeThickness="2" Opacity="0" />
+            <Ellipse x:Name="Knob" Fill="{DynamicResource AccentForegroundBrush}"
+                     Stroke="{DynamicResource AccentFillBrush}" StrokeThickness="2.2">
+              <Ellipse.Effect>
+                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="{DynamicResource Shadow.Direction}" Opacity="0.24" />
+              </Ellipse.Effect>
+            </Ellipse>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Knob" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.08" ScaleY="1.08" CenterX="7" CenterY="7" /></Setter.Value></Setter></Trigger>
-            <Trigger Property="IsDragging" Value="True"><Setter TargetName="Knob" Property="Opacity" Value="0.78" /></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Opacity" Value="1" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Knob" Property="Stroke" Value="{DynamicResource AccentHoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsDragging" Value="True">
+              <Setter TargetName="Knob" Property="Stroke" Value="{DynamicResource AccentPressedBrush}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentSoftBrush}" />
+            </Trigger>
+            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType={x:Type Slider}}}" Value="True">
+              <Setter TargetName="FocusRing" Property="Opacity" Value="1" />
+            </DataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
   <Style x:Key="SliderDecreaseButton" TargetType="{x:Type RepeatButton}">
-    <Setter Property="Focusable" Value="False" /><Setter Property="IsTabStop" Value="False" />
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type RepeatButton}"><Border Height="{DynamicResource Slider.TrackHeight}" Background="{DynamicResource AccentBrush}" CornerRadius="2" /></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type RepeatButton}">
+          <Border Height="{DynamicResource Slider.TrackHeight}" Background="{DynamicResource AccentFillBrush}" CornerRadius="2" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="SliderIncreaseButton" TargetType="{x:Type RepeatButton}" BasedOn="{StaticResource SliderDecreaseButton}">
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type RepeatButton}"><Border Height="{DynamicResource Slider.TrackHeight}" Background="{DynamicResource ControlBorderBrush}" CornerRadius="2" /></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type RepeatButton}">
+          <Border Height="{DynamicResource Slider.TrackHeight}" Background="{DynamicResource ControlBorderBrush}" CornerRadius="2" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="ShotPasteSlider" TargetType="{x:Type Slider}">
-    <Setter Property="MinHeight" Value="24" /><Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="IsMoveToPointEnabled" Value="True" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="IsMoveToPointEnabled" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type Slider}">
           <Grid Background="Transparent" VerticalAlignment="Center">
-            <primitives:Track x:Name="PART_Track" Height="14" VerticalAlignment="Center"
+            <primitives:Track x:Name="PART_Track" Height="18" VerticalAlignment="Center"
                               IsDirectionReversed="False" Maximum="{TemplateBinding Maximum}" Minimum="{TemplateBinding Minimum}"
                               Value="{TemplateBinding Value}">
               <primitives:Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}" Style="{StaticResource SliderDecreaseButton}" /></primitives:Track.DecreaseRepeatButton>
@@ -42,7 +72,12 @@
               <primitives:Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Style="{StaticResource SliderIncreaseButton}" /></primitives:Track.IncreaseRepeatButton>
             </primitives:Track>
           </Grid>
-          <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42" /></Trigger></ControlTemplate.Triggers>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.42" />
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
+          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

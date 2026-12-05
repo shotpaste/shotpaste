@@ -208,6 +208,7 @@ internal static class NativeMethods
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out PointStruct point);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool GetCursorInfo(ref CursorInfo cursorInfo);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool GetIconInfo(IntPtr icon, out IconInfo iconInfo);
+    [DllImport("user32.dll", SetLastError = true)] public static extern bool DestroyIcon(IntPtr icon);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int width, int height, uint step, IntPtr brush, uint flags);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, int data, UIntPtr extraInfo);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
